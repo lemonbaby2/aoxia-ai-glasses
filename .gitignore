@@ -9,3 +9,6 @@ hub.pid
 evidence/*.png
 models/*.onnx
 audio/
+
+.env
+.env
