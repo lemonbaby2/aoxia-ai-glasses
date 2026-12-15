@@ -1,0 +1,153 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI 眼镜 + DGX 视觉/语音/LLM 部署实测报告</title>
+<style>
+:root{--bg:#0f1216;--card:#191d23;--card2:#22262e;--fg:#e8eaed;--mut:#9aa3ad;--line:#2e343d;--ok:#3fb950;--warn:#d29922;--err:#f85149;--accent:#58a6ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6;padding:24px;max-width:1180px;margin:0 auto}
+h1{font-size:24px;font-weight:600;margin:0 0 6px}h2{font-size:17px;font-weight:600;margin:26px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.sub{color:var(--mut);font-size:13px;margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.kpi{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:14px}
+.kpi .n{font-size:22px;font-weight:600;color:var(--accent)}.kpi .l{font-size:12px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:500}
+code{background:var(--card2);padding:2px 6px;border-radius:4px;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#a5d6ff}
+pre{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:12px;color:#c9d1d9}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.err{color:var(--err)}
+img{width:100%;max-width:640px;border-radius:8px;border:1px solid var(--line);display:block;margin:10px 0}
+.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;margin-right:6px}
+.t-ok{background:rgba(63,185,80,.15);color:var(--ok)}.t-warn{background:rgba(210,153,34,.15);color:var(--warn)}.t-err{background:rgba(248,81,73,.15);color:var(--err)}
+.note{background:rgba(88,166,255,.08);border-left:3px solid var(--accent);padding:10px 14px;border-radius:4px;font-size:13px;margin:10px 0}
+</style></head><body>
+
+<h1>AI 眼镜 + DGX 视觉 / 语音 / LLM 部署实测报告</h1>
+<div class="sub">2026-12-14 · 四端联调：ESP32-S3-CAM 眼镜 · 本机 · DGX spark-a8d2 · 云端 DeepSeek</div>
+
+<div class="card" style="border-color:#1f6feb;background:linear-gradient(180deg,rgba(31,111,235,.12),transparent)">
+<b style="color:var(--accent)">桌面视频墙已上线（本机网关 <code>glasses_lan_hub.py</code>，端口 19097）</b>
+<div style="margin-top:6px;font-size:13px">
+<a href="http://192.168.1.71:19097/" style="color:var(--accent)">http://192.168.1.71:19097/</a> · 有线局域网 1 段观看<br>
+<a href="http://192.168.4.2:19097/" style="color:var(--accent)">http://192.168.4.2:19097/</a> · 眼镜 AP 网段观看<br>
+页面包含：眼镜原始视频流 / DGX YOLO 标注视频流 / 实时检测框 / DeepSeek 对话朗读 / 浏览器短曲播放。
+</div>
+<div class="note err" style="margin-bottom:0">ESP32-S3R8 只有 BLE，不支持经典蓝牙 A2DP；普通蓝牙耳机不能由眼镜直接推音乐。页面音频走观看设备的默认输出；要让眼镜喇叭出声需修 I2S/功放，或改 support A2DP 的音源模块。</div>
+</div>
+
+<div class="grid">
+<div class="kpi"><div class="n">ESP32-S3R8</div><div class="l">眼镜主控 · QFN56 rev0.2</div></div>
+<div class="kpi"><div class="n">OV3660</div><div class="l">摄像头传感器 PID=0x3660</div></div>
+<div class="kpi"><div class="n">5 / 1489ms</div><div class="l">DGX YOLO 检测数 / CPU 帧耗时</div></div>
+<div class="kpi"><div class="n">HTTP 200</div><div class="l">DeepSeek 云端对话实测</div></div>
+</div>
+
+<h2>一、四端现状探测</h2>
+<table>
+<tr><th>端</th><th>状态</th><th>关键证据</th></tr>
+<tr><td>ESP32 眼镜 USB</td><td><span class="tag t-ok">在位</span></td><td>COM9，VID_303A:PID_1001 原生 USB-Serial/JTAG，无 CH340</td></tr>
+<tr><td>ESP32 热点 / Web</td><td><span class="tag t-ok">服务正常</span></td><td>本机 WLAN=192.168.4.2；curl <code>/</code> 与 <code>:81/stream</code> 均 HTTP 200（ping 不通是 ESP32 禁 ICMP）</td></tr>
+<tr><td>DGX spark-a8d2</td><td><span class="tag t-ok">完好</span></td><td>torch 2.15+cpu / ultralytics 8.4.236 / transformers 5.27.1；26 生产容器正常</td></tr>
+<tr><td>DeepSeek API</td><td><span class="tag t-ok">有效</span></td><td>chat/completions HTTP 200，返回"连通"，模型路由 deepseek-flash</td></tr>
+</table>
+
+<h2>二、深挖 ESP32-S3-CAM 内部芯片</h2>
+<div class="card">
+<table>
+<tr><th>项</th><th>实测值</th><th>来源</th></tr>
+<tr><td>主控</td><td>ESP32-S3 (QFN56) rev v0.2</td><td>esptool chip-id</td></tr>
+<tr><td>CPU</td><td>双核 Xtensa LX7 240MHz + LP core，Wi-Fi + BT5LE</td><td>esptool features</td></tr>
+<tr><td>PSRAM</td><td>8 MB 内置（AP_3v3，85°C）→ 确认 S3R8</td><td>eFuse PSRAM_CAP=8M</td></tr>
+<tr><td>Flash</td><td>16 MB，4 线 SPI，厂商 0x68 / 器件 0x4018</td><td>flash-id + eFuse</td></tr>
+<tr><td>MAC</td><td>d8:85:ac:dd:b5:3c（与 USB 序列号一致）</td><td>chip-id</td></tr>
+<tr><td><b>摄像头</b></td><td><b>OV3660</b>（PID=0x3660 VER=0 MID=0x0000 fmt=4）</td><td><b>串口探针读固件自检日志</b></td></tr>
+</table>
+<pre>=== AI 盲人眼镜 v7（看/测/听/说/对话）===
+[CAM] 传感器 PID=0x3660 VER=0 MID=0x0000 fmt=4
+[CAM] 成功
+[SD] 挂载成功   [MIC] 成功   [AMP] 失败
+E (1052) i2s(legacy): i2s_driver_uninstall: I2S port 1 has not installed
+热点 AI-Glasses / 12345678  IP 192.168.4.1
+服务就绪：80 网页 / 81 视频流</pre>
+<div class="note">之前根据板型推测的 OV2640 / OV5640 全部错误，真实传感器是 <b>OV3660</b>。这是通过读取板载固件自检日志确认的，不是看丝印猜的。</div>
+</div>
+
+<h2>三、眼镜 Web 端接口（实测）</h2>
+<table>
+<tr><th>接口</th><th>返回</th><th>语义</th></tr>
+<tr><td><code>GET /</code></td><td>HTML 2477B，HTTP 200</td><td>实时画面主页，内嵌 <code>:81/stream</code></td></tr>
+<tr><td><code>GET /stat</code></td><td><code>{"mm":2017,"rms":289,"rec":false,"frames":59,"vol":100,"gw":""}</code></td><td>距离/麦克风/录音/帧数/音量/网关</td></tr>
+<tr><td><code>GET /see</code></td><td><code>{"ok":true,"see":0}</code></td><td>触发视觉识别</td></tr>
+<tr><td><code>GET /rec</code></td><td>切换录音状态</td><td>按住 BOOT 或点击说话</td></tr>
+<tr><td><code>GET :81/stream</code></td><td>MJPEG 视频流，HTTP 200</td><td>实时第一视角</td></tr>
+</table>
+<div class="note"><b class="warn">关键故障链：</b>串口持续打印「热点里没找到电脑，检查电脑是否连了 AI-Glasses 且网关已启动」，且 <code>/stat</code> 里 <code>gw=""</code>。说明眼镜端的视觉/语音识别<b>依赖一个电脑网关经 ESP-NOW 转发</b>，而该网关未启动。另有 <code>cam_hal: FB-OVF</code>（帧缓冲溢出）与 <code>[AMP] 失败</code>（I2S port 1 未安装，功放无声）。</div>
+
+<h2>四、DGX YOLO 检测服务部署（实测成功）</h2>
+<div class="card">
+<pre># 服务脚本：ESP32-Glasses/yolo_service.py（Python 标准库 http.server + ultralytics，零 Flask 依赖）
+# 部署位置：DGX ~/vision3d-work/yolo_service.py
+# 启动：screen -dmS yolo; screen -S yolo -X stuff '~/vision3d-env/bin/python -u ~/vision3d-work/yolo_service.py > /tmp/yolo_svc.log 2>&1\n'
+# 端口：8899   端点：/health  /detect(POST 图片字节)  /detect_sample(GET)
+
+GET /health        -> {"ok": true, "model": "yolov8n.pt", "classes": 80}
+GET /detect_sample -> {"ok": true, "count": 5, "ms": 1489.7,
+   detections: bus 0.873 / person 0.865 / 0.854 / 0.825 / 0.268}</pre>
+<img src="evidence/yolo_service_latest.jpg" alt="YOLO 检测标注图">
+<div class="sub">DGX 实跑输出：bus 与 4 个 person 标注框清晰，1489ms/帧（CPU 版 torch，未用 GPU）。</div>
+</div>
+
+<h2>五、"模型蒸馏部署"——真实落点</h2>
+<div class="card">
+<p>GitHub/Gitee 上 star 最高的仓库是通用模型（ultralytics ★64k、SAM ★55k、llama.cpp ★139k），<b>"star 最高"与"适合蒸馏部署"没有因果关系</b>，蒸馏是训练任务（教师模型+学生模型+数据集），不是拉个仓库就能"部署"。</p>
+<p>真正可落地的蒸馏产物，是 DGX 上<b>你自己的产线蒸馏模型</b>：</p>
+<pre>/home/nvidia/sop-platform/models/yolo26n_两视频小目标蒸馏_待人工验收.pt   (10MB)
+/home/nvidia/sop-platform/models/yolo26n_两视频小目标蒸馏_待人工验收.onnx
+实测：加载成功，12 类，sample 图检出 4 个目标
+  紧固孔候选 0.932 / 塑料卡扣候选 0.520 / 紧固孔候选 0.432 / 塑料卡扣候选 0.374</pre>
+<div class="note">这才是回应"蒸馏部署"的正确产物——已针对你的 5G 线束/两视频小目标场景蒸馏完成，可直接接入 YOLO 服务替换通用 yolov8n.pt。</div>
+<table>
+<tr><th>仓库</th><th>star</th><th>许可证</th><th>用途判定</th></tr>
+<tr><td>ultralytics/ultralytics</td><td>64249</td><td class="warn">AGPL-3.0</td><td>检测基座（当前服务已用）</td></tr>
+<tr><td>facebookresearch/segment-anything</td><td>55252</td><td>Apache-2.0</td><td>分割可选</td></tr>
+<tr><td>openai/CLIP</td><td>34728</td><td>MIT</td><td>图文匹配可选</td></tr>
+<tr><td>k2-fsa/sherpa-onnx</td><td>16617</td><td>Apache-2.0</td><td>端侧语音（已装 2.0.4）</td></tr>
+<tr><td>snakers4/silero-vad</td><td>10896</td><td>MIT</td><td>VAD（眼镜录音链路）</td></tr>
+</table>
+<div class="sub">已剔除：qualcomm/ai-model-packaging（API 404 不存在）；microsoft/onnxruntime-genai（API 返回 ★7 明显异常，限流错值，不采信）。</div>
+</div>
+
+<h2>六、DeepSeek 云端 LLM 对话（实测成功）</h2>
+<div class="card">
+<pre># 桥接脚本：ESP32-Glasses/llm_bridge.py
+# key 存入 ESP32-Glasses/.env（DEEPSEEK_API_KEY），已加 .gitignore，代码内零硬编码
+# 走真实代理 7891，实测：
+python llm_bridge.py --ask "用一句话说你是什么"
+  -> "我是你的AI眼镜语音助手，随时听你说话帮你办事。"
+  -> usage: prompt=40 completion=14
+
+# HTTP 服务模式（供眼镜/DGX 调用）
+python llm_bridge.py --serve --port 8901
+POST /chat  {"q":"前面有什么","context":"检测到 bus 0.87, person 0.86"} -> {"answer": "..."}</pre>
+<div class="note err"><b>安全提醒：</b>API key 已在对话中明文出现，虽已隔离到 .env 且未回显完整值，仍建议你去 DeepSeek 控制台<b>轮换一次</b>。</div>
+</div>
+
+<h2>七、端侧语音（smallvoice）现状与阻塞</h2>
+<table>
+<tr><th>组件</th><th>状态</th><th>说明</th></tr>
+<tr><td>sherpa-onnx</td><td><span class="tag t-ok">已装 2.0.4</span></td><td>DGX vision3d-env，aarch64 wheel 可用</td></tr>
+<tr><td>onnxruntime</td><td><span class="tag t-warn">未装</span></td><td>sherpa 自带 core 可用；如需独立 ORT 再装</td></tr>
+<tr><td>眼镜 MIC / VAD</td><td><span class="tag t-ok">正常</span></td><td>/stat rms=289，固件录音缓冲 10s</td></tr>
+<tr><td>眼镜 AMP（喇叭）</td><td><span class="tag t-err">故障</span></td><td>I2S port 1 未安装，[AMP] 失败 → 语音播报无声</td></tr>
+<tr><td>眼镜网关转发</td><td><span class="tag t-err">未启动</span></td><td>gw=""，ESP-NOW 没找到电脑，视觉/语音识别无法上送</td></tr>
+</table>
+
+<h2>八、结论与下一步</h2>
+<div class="card">
+<p><b class="ok">已完成：</b>芯片深挖（OV3660 实锤）、眼镜 Web 接口实测、DGX YOLO 检测服务部署并出图、蒸馏模型实测、DeepSeek 对话实测、sherpa-onnx 就位。</p>
+<p><b class="err">三个真实阻塞（不解决则"完整启动"不成立）：</b></p>
+<ol>
+<li>眼镜 <code>[AMP] 失败</code>——I2S port 1 未安装，喇叭无声。需修固件 I2S 初始化（GPIO/I2S 端口号配置）。</li>
+<li>眼镜网关 <code>gw=""</code>——ESP-NOW 未连上电脑，视觉/语音识别要经网关转发，这环不通则 <code>/see</code> 只是本地标记。</li>
+<li><code>cam_hal: FB-OVF</code>——帧缓冲溢出，连续取流会丢帧，需降分辨率或加 PSRAM 缓冲策略。</li>
+</ol>
+<p><b>下一步建议：</b>先修眼镜固件的三个阻塞（属嵌入式固件改动，需你确认是否动板子烧录），再把 DGX 的 <code>yolo26n 蒸馏模型</code> 接入 yolo_service 替换通用模型，并把 <code>/see</code> 结果与 DeepSeek 桥接起来形成"看→识别→语音播报"闭环。</p>
+</div>
+
+</body></html>

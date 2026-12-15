@@ -1,0 +1,206 @@
+{
+  "time": "2026-12-16 00:24:00",
+  "base": "http://127.0.0.1:19097",
+  "checks": {
+    "gateway_health": {
+      "ok": true,
+      "http": 200,
+      "data": {
+        "ok": true,
+        "service": "lan-hub",
+        "port": 19097
+      }
+    },
+    "status": {
+      "ok": true,
+      "http": 200,
+      "data": {
+        "models": {
+          "yolo": "yolov8n.pt (DGX 8899)",
+          "vlm": "Qwen3-VL-2B-Instruct (DGX 18001)",
+          "asr": "SenseVoice small int8 (DGX 8911)",
+          "voiceprint": "CAM++ 192d (DGX 8910)",
+          "llm": "DeepSeek cloud (key in .env)"
+        },
+        "dgx_health": {
+          "ok": true,
+          "model": "yolov8n.pt",
+          "classes": 80
+        },
+        "vlm_health": {
+          "ok": true,
+          "service": "aoxia-guide-vlm",
+          "model": "Qwen3-VL-2B-Instruct",
+          "model_dir": "/home/nvidia/ai-server/models/vlm/models/Qwen--Qwen3-VL-2B-Instruct/snapshots/master",
+          "loaded": true,
+          "load_error": null,
+          "device": "cuda:0"
+        },
+        "frames_rx": 1593,
+        "raw_id": 1593,
+        "detect_count": 27,
+        "reader_error": null,
+        "detect_error": null
+      }
+    },
+    "vlm_health": {
+      "ok": false,
+      "error": "<HTTPError 502: 'Bad Gateway'>"
+    },
+    "asr_health": {
+      "ok": true,
+      "http": 200,
+      "data": {
+        "ok": true,
+        "service": "asr",
+        "model": "model.int8.onnx"
+      }
+    },
+    "voiceprint_list": {
+      "ok": true,
+      "http": 200,
+      "data": {
+        "ok": true,
+        "speakers": [
+          "_selftest"
+        ]
+      }
+    },
+    "esp_stat": {
+      "ok": true,
+      "http": 200,
+      "data": {
+        "mm": 2014,
+        "rms": 264,
+        "rec": false,
+        "recLen": 160000,
+        "said": 18,
+        "frames": 1042920,
+        "press": 0,
+        "code": -1,
+        "lastSec": 0,
+        "gw": "",
+        "vibe": false,
+        "vol": 100
+      }
+    },
+    "route_status": {
+      "ok": true,
+      "http": 200,
+      "data": {
+        "ok": true,
+        "active": false,
+        "auto": false,
+        "route": null,
+        "idx": 0,
+        "missed": 0,
+        "result": null,
+        "presets": {
+          "crosswalk": [
+            {
+              "label": "crosswalk",
+              "side": "center"
+            },
+            {
+              "label": "traffic_light",
+              "side": "center"
+            }
+          ],
+          "to_exit": [
+            {
+              "label": "door",
+              "side": "center"
+            },
+            {
+              "label": "elevator",
+              "side": "right"
+            }
+          ],
+          "to_bus": [
+            {
+              "label": "bus_stop",
+              "side": "left"
+            },
+            {
+              "label": "crosswalk",
+              "side": "center"
+            }
+          ]
+        }
+      }
+    },
+    "guide_stats": {
+      "ok": true,
+      "http": 200,
+      "data": {
+        "ok": true,
+        "version": "guide-kb-2.0-navable-mobilio",
+        "total": 70,
+        "categories": {
+          "唤醒": 6,
+          "障碍": 11,
+          "交通": 7,
+          "导航": 8,
+          "问路": 4,
+          "求助": 5,
+          "环境": 5,
+          "视觉": 5,
+          "声纹": 3,
+          "设备": 4,
+          "安全": 3,
+          "无障碍设施": 8,
+          "音频导引": 1
+        },
+        "updated_at": "2026-12-16 00:24:07"
+      }
+    },
+    "frame_raw": {
+      "ok": true,
+      "bytes": 14817,
+      "jpeg": true
+    },
+    "frame_yolo": {
+      "ok": true,
+      "bytes": 17547,
+      "jpeg": true
+    },
+    "yolo_detect": {
+      "ok": true,
+      "http": 200,
+      "seconds": 1.15,
+      "count": 1,
+      "ms": 390.7,
+      "size": [
+        640,
+        480
+      ]
+    },
+    "vlm_infer": {
+      "ok": true,
+      "http": 200,
+      "seconds": 2.84,
+      "source": "local_vlm_qwen3vl2b",
+      "answer": "前方有空调出风口，看不清楚，请用盲杖确认。"
+    },
+    "sam_segment": {
+      "ok": false,
+      "http": 404,
+      "note": "接口不存在（未部署）"
+    },
+    "segment_anything": {
+      "ok": false,
+      "http": 404,
+      "note": "接口不存在（未部署）"
+    },
+    "openvocab_detect": {
+      "ok": false,
+      "http": 404,
+      "note": "接口不存在（未部署）"
+    },
+    "grounding_dino": {
+      "ok": false,
+      "http": 404,
+      "note": "接口不存在（未部署）"
+    }
+  }
+}

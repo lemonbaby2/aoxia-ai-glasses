@@ -812,7 +812,7 @@ class H(BaseHTTPRequestHandler):
                 self._text("no frame: " + repr(e), 404)
         elif path in ("/apk", "/apk/aoxia-glasses.apk", "/download/apk"):
             # 手机在 MTP 模式下无法 adb install，走浏览器下载后手动点装
-            apk = os.environ.get("APK_PATH", "E:/ai-glasses-apk/build/aoxia-glasses-v12.apk")
+            apk = os.environ.get("APK_PATH", "E:/ai-glasses-apk/build/aoxia-glasses-v13.apk")
             try:
                 with open(apk, "rb") as f:
                     data = f.read()
