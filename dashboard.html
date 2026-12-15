@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 眼镜桌面视频墙 · YOLO / 语音 / LLM</title>
+<style>
+:root{--bg:#0b0e13;--panel:#141922;--panel2:#1b222d;--line:#2a3442;--fg:#e8eef7;--mut:#95a4b8;--ok:#3fd68b;--warn:#ffc857;--err:#ff6b6b;--accent:#62b6ff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 20% -10%,#17243a 0%,var(--bg) 55%);color:var(--fg);font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;padding:18px;max-width:1600px;margin:0 auto}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:22px;margin:0;font-weight:650;letter-spacing:.3px}
+.sub{color:var(--mut);font-size:12px;margin-top:4px}
+.urlbar{display:flex;gap:8px;flex-wrap:wrap}
+.url{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--accent);font:12px ui-monospace,Consolas,monospace;text-decoration:none}
+.url:hover{border-color:var(--accent)}
+button,input{font:inherit}
+button{background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:#155eaa;border-color:#2f86d6;color:white}
+button.primary:hover{background:#1a6cbe;color:white}
+.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,.85fr);gap:14px;align-items:start}
+@media(max-width:1100px){.grid{grid-template-columns:1fr}}
+.panel{background:linear-gradient(180deg,rgba(255,255,255,.02),transparent 90px),var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 14px 40px rgba(0,0,0,.25)}
+.panel h2{font-size:14px;margin:0 0 10px;font-weight:600;display:flex;align-items:center;justify-content:space-between}
+.panel h2 span{font-size:11px;color:var(--mut);font-weight:400}
+.video-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:760px){.video-grid{grid-template-columns:1fr}}
+.video{position:relative;background:#05070a;border:1px solid var(--line);border-radius:10px;overflow:hidden;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center}
+.video img{width:100%;height:100%;object-fit:contain;display:block;background:#05070a}
+.badge{position:absolute;top:8px;left:8px;background:rgba(5,8,12,.78);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:11px;color:var(--fg)}
+.badge.live{color:var(--ok)}
+.badge.dgx{color:var(--accent)}
+.caption{font-size:11px;color:var(--mut);margin-top:6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 10px}
+.kpi b{display:block;font-size:17px;color:var(--accent)}
+.kpi small{color:var(--mut);font-size:11px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+label{color:var(--mut);font-size:12px}
+#chatInput{flex:1;min-width:180px;background:#0e141d;color:var(--fg);border:1px solid var(--line);border-left:3px solid #1d5d9e;border-radius:8px;padding:9px 10px;outline:none}
+#chatInput:focus{border-color:var(--accent)}
+#answer,#toast,#dets,#statline{font-size:12px}
+.answer{background:#0e141d;border:1px solid var(--line);border-radius:9px;padding:10px;min-height:44px;margin-top:8px;color:#dbe8f6}
+.det{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #222b37;padding:5px 2px}
+.det:last-child{border-bottom:0}
+.det b{color:var(--warn)}
+.muted{color:var(--mut)}
+.ok{color:var(--ok)}.err{color:var(--err)}.warn{color:var(--warn)}
+.note{background:rgba(98,182,255,.07);border-left:3px solid var(--accent);border-radius:6px;padding:9px 11px;font-size:12px;color:#c6d6e8;margin:10px 0}
+.note.warnbox{background:rgba(255,200,87,.07);border-left-color:var(--warn);color:#ead7a8}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--mut);font-size:12px}
+code{font:11px ui-monospace,Consolas,monospace;color:#a5d6ff;background:#0d131b;padding:1px 4px;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:11px;margin-top:6px}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid #222b37}
+th{color:var(--mut);font-weight:500}
+hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>AI 眼镜桌面视频墙</h1>
+    <div class="sub">ESP32-S3-CAM → 本机双网段代理 → DGX YOLO → 浏览器 / 蓝牙耳机输出</div>
+  </div>
+  <div class="urlbar">
+    <a class="url" id="lanUrl" href="http://192.168.1.71:19097/">局域网 1 段 http://192.168.1.71:19097/</a>
+    <a class="url" id="apUrl" href="http://192.168.4.2:19097/">眼镜 AP http://192.168.4.2:19097/</a>
+    <button onclick="window.open(location.href,'_blank','width=1500,height=940')">桌面新窗口打开</button>
+    <a class="url" href="/guide.html" style="border-color:#28e0a8;color:#28e0a8">导盲助手 / 导航页</a>
+    <a class="url" href="/report.html">部署报告</a>
+  </div>
+</header>
+
+<div class="grid">
+  <div>
+    <div class="panel">
+      <h2>实时视频流 <span>左侧原始画面 / 右侧 DGX 检测画面</span></h2>
+      <div class="video-grid">
+        <div>
+          <div class="video">
+            <img src="/stream" alt="ESP32 眼镜原始视频流">
+            <div class="badge live">LIVE · ESP32 OV3660</div>
+          </div>
+          <div class="caption"><span>原始 MJPEG，经本机代理</span><span id="frames">帧 --</span></div>
+        </div>
+        <div>
+          <div class="video">
+            <img src="/yolo_stream" alt="YOLO 检测视频流">
+            <div class="badge dgx">DGX YOLO · <span id="modelLabel">加载中</span></div>
+          </div>
+          <div class="caption"><span id="yoloMeta">检测每 3 秒推进一帧</span><span id="detectCount">检测 --</span></div>
+        </div>
+      </div>
+      <div class="row">
+        <button class="primary" onclick="detectNow()">立即检测一帧</button>
+        <button onclick="espCall('see')">触发眼镜 /see</button>
+        <button onclick="espCall('rec')">切换眼镜录音 /rec</button>
+        <button onclick="toggleFlip()">旋转画面 180°</button>
+        <button onclick="refreshAll()">刷新状态</button>
+        <span id="toast" class="muted"></span>
+      </div>
+      <div class="note">原始视频是实时流；YOLO 流由 DGX 的 <code>/detect</code> 推理后在本机画框合成。默认每 3 秒一帧，避免把 DGX CPU 压满。</div>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <h2>声音播报与音乐 <span>浏览器输出设备</span></h2>
+      <div class="row">
+        <button class="primary" onclick="playMelody()">播放短曲</button>
+        <button onclick="stopMelody()">停止音乐</button>
+        <button onclick="speak('检测到 ' + currentSummary())">朗读检测结果</button>
+      </div>
+      <div class="row">
+        <button class="primary" id="wakeBtn" onclick="toggleWake()">开启语音唤醒</button>
+        <span id="wakeState" class="muted">说“小度小度”，页面会回答“我在呢”</span>
+      </div>
+      <div class="caption"><span>唤醒后可以说：播放歌曲 / 前面有什么 / 你在吗</span><span id="wakeHint">识别由浏览器处理，反馈由本地语音合成播放</span></div>
+      <audio id="song" controls preload="none" src="/audio/short_song.wav" style="width:100%;margin-top:8px"></audio>
+      <div class="caption"><span>原创短曲 7.7 秒，已落盘 audio/short_song.wav</span><span>声音走当前设备默认输出</span></div>
+      <div class="row">
+        <input id="chatInput" placeholder="说一句话，例如：前面有什么？">
+        <button class="primary" onclick="askLLM()">发送并朗读</button>
+      </div>
+      <div id="answer" class="answer muted">云端对话结果会显示在这里，并自动朗读。</div>
+      <div class="note warnbox"><b>硬件结论：</b>这块 ESP32-S3R8 的蓝牙是 BLE only，官方明确不支持经典蓝牙；普通蓝牙耳机走 A2DP，不能由眼镜直接推流。页面音频走当前观看设备的默认输出：若要耳机出声，请先把耳机连到这台电脑/手机，并在系统声音设置里设为输出设备。</div>
+      <details>
+        <summary>为什么不能让 ESP32-S3 直接连普通蓝牙耳机放歌</summary>
+        <div class="note">普通蓝牙耳机使用 BR/EDR 的 A2DP profile。乐鑫 ESP32-S3 文档写明 ESP-Bluedroid 仅支持低功耗蓝牙，不支持经典蓝牙。要真正从眼镜端出声，有两条硬路：改用支持经典蓝牙 A2DP 的 ESP32-WROOM 作为音源；或继续使用 I2S + DAC/功放，但眼镜固件当前报 <code>[AMP] 失败</code>（I2S port 1 未安装），必须先修固件。</div>
+      </details>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <h2>模型部署清单 <span>2026-12-14 21:50 实测</span></h2>
+      <table>
+        <tr><th>模型 / 服务</th><th>位置</th><th>用途</th><th>当前状态</th></tr>
+        <tr><td><code>yolov8n.pt</code></td><td>DGX 本地</td><td>80 类目标检测</td><td class="ok">在用，YOLO 流</td></tr>
+        <tr><td><code>yolo26n_两视频小目标蒸馏</code></td><td>DGX 本地</td><td>12 类产线小目标</td><td class="warn">可用，未切换</td></tr>
+        <tr><td><code>sensevoice-small/model.pt</code></td><td>DGX 本地</td><td>中文 ASR</td><td class="warn">已落盘，未接入本页</td></tr>
+        <tr><td><code>whisper small / medium / large-v3</code></td><td>DGX 本地</td><td>多语 ASR</td><td class="warn">已落盘，未接入本页</td></tr>
+        <tr><td><code>Qwen2.5-3B-Instruct</code> / Q4_K_M GGUF</td><td>DGX 本地</td><td>轻量 LLM</td><td class="warn">可用，未接入本页</td></tr>
+        <tr><td><code>Qwen2.5-VL-3B-Instruct</code></td><td>DGX 本地</td><td>本地 VLM</td><td class="warn">可用，未接入本页</td></tr>
+        <tr><td>Ollama qwen3-coder / deepseek-r1:70b / qwen3-vl</td><td>DGX 本地</td><td>LLM / VLM</td><td class="warn">已装，生产只读</td></tr>
+        <tr><td>DeepSeek chat/completions</td><td>云端 API</td><td>对话与播报文本</td><td class="ok">在用，/api/chat</td></tr>
+        <tr><td>浏览器 SpeechRecognition</td><td>浏览器 / 系统</td><td>“小度小度”唤醒识别</td><td class="ok">页面点击后启用</td></tr>
+        <tr><td>浏览器 speechSynthesis</td><td>本机系统 TTS</td><td>“我在呢”与结果朗读</td><td class="ok">在用</td></tr>
+        <tr><td>声纹 / speaker embedding</td><td>未找到</td><td>多声纹录入与识别</td><td class="err">待部署</td></tr>
+        <tr><td>离线 TTS 模型</td><td>未找到</td><td>端侧语音合成</td><td class="err">待部署，espeak-ng 未装</td></tr>
+      </table>
+      <div class="note warnbox">声纹与离线 TTS 目前在 DGX 上没找到现成权重；要满足“录入不同声纹 + 本地反馈声音”，需要新增 speaker embedding 模型与本地 TTS 模型，不能靠现有权重拼出来。</div>
+    </div>
+  </div>
+
+  <div>
+    <div class="panel">
+      <h2>系统状态 <span id="uptime">--</span></h2>
+      <div class="kpis">
+        <div class="kpi"><b id="kFrames">--</b><small>眼镜接收帧</small></div>
+        <div class="kpi"><b id="kDets">--</b><small>DGX 检测次数</small></div>
+        <div class="kpi"><b id="kLatency">--</b><small>最近推理耗时</small></div>
+        <div class="kpi"><b id="kObjects">--</b><small>最近检出目标</small></div>
+      </div>
+      <div id="statline" class="muted">正在读取状态...</div>
+      <hr>
+      <h2>最近检测 <span>label / confidence</span></h2>
+      <div id="dets"><div class="muted">等待 DGX 首帧...</div></div>
+      <hr>
+      <h2>眼镜实时遥测 <span>/stat</span></h2>
+      <div id="espstat" class="muted">正在读取眼镜状态...</div>
+      <details>
+        <summary>接口清单</summary>
+        <table>
+          <tr><th>端点</th><th>用途</th></tr>
+          <tr><td><code>/stream</code></td><td>眼镜原始 MJPEG</td></tr>
+          <tr><td><code>/yolo_stream</code></td><td>YOLO 标注 MJPEG</td></tr>
+          <tr><td><code>/api/detect_now</code></td><td>立即检测最新帧</td></tr>
+          <tr><td><code>/api/esp_stat</code></td><td>眼镜状态</td></tr>
+          <tr><td><code>/api/chat</code></td><td>DeepSeek 对话</td></tr>
+          <tr><td><code>/report.html</code></td><td>原始部署报告</td></tr>
+        </table>
+      </details>
+    </div>
+  </div>
+</div>
+
+<script>
+var lastStatus = null;
+var audioCtx = null;
+var activeNodes = [];
+var melodyNotes = [
+  [523.25,.28,0],[587.33,.28,.30],[659.25,.28,.60],[783.99,.45,.90],
+  [659.25,.28,1.42],[587.33,.28,1.72],[523.25,.28,2.02],[392.00,.55,2.32],
+  [440.00,.28,2.98],[493.88,.28,3.28],[523.25,.60,3.58],[587.33,.28,4.28],
+  [659.25,.28,4.58],[783.99,.28,4.88],[880.00,.70,5.18],[783.99,.35,6.00],
+  [659.25,.35,6.38],[523.25,.75,6.76]
+];
+
+function $(id){return document.getElementById(id)}
+function toast(t){$('toast').textContent=t;setTimeout(function(){if($('toast').textContent===t)$('toast').textContent=''},3500)}
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+var flipped=false;
+function toggleFlip(){
+  flipped=!flipped;
+  document.querySelectorAll('.video img').forEach(function(im){ im.style.transform = flipped ? 'rotate(180deg)' : 'none' });
+  toast(flipped ? '画面已旋转 180°' : '画面已恢复');
+}
+
+async function refreshAll(){
+  try{
+    const s = await fetch('/api/status',{cache:'no-store'}).then(r=>r.json());
+    lastStatus = s;
+    $('lanUrl').href = s.lan_url; $('lanUrl').textContent = '局域网 1 段 ' + s.lan_url;
+    $('apUrl').href = s.ap_url; $('apUrl').textContent = '眼镜 AP ' + s.ap_url;
+    $('frames').textContent = '帧 ' + s.frames_rx;
+    $('kFrames').textContent = s.frames_rx;
+    $('kDets').textContent = s.detect_count;
+    $('detectCount').textContent = '检测 ' + s.detect_count;
+    $('uptime').textContent = '运行 ' + s.uptime_s + 's';
+    $('yoloMeta').textContent = '检测每 ' + s.detect_interval_s + ' 秒推进一帧';
+    const h = s.dgx_health || {};
+    $('modelLabel').textContent = h.model || (h.error ? '离线' : '加载中');
+    const det = s.last_detect || {};
+    const list = det.detections || [];
+    $('kObjects').textContent = list.length;
+    $('kLatency').textContent = (det.ms != null ? det.ms + 'ms' : '--');
+    const box = $('dets');
+    box.replaceChildren();
+    if(!list.length){
+      const d=document.createElement('div'); d.className='muted'; d.textContent='等待检测帧...'; box.appendChild(d);
+    }else{
+      list.forEach(function(x){
+        const row=document.createElement('div'); row.className='det';
+        const a=document.createElement('span'); a.textContent=esc(x.label);
+        const b=document.createElement('b'); b.textContent=Number(x.conf).toFixed(3);
+        row.appendChild(a); row.appendChild(b); box.appendChild(row);
+      });
+    }
+    const problems=[];
+    if(s.reader_error) problems.push('视频读取: '+s.reader_error);
+    if(s.detect_error) problems.push('检测: '+s.detect_error);
+    if(h.ok===false) problems.push('DGX: '+(h.error||'离线'));
+    $('statline').innerHTML = problems.length
+      ? '<span class="err">' + esc(problems.join(' | ')) + '</span>'
+      : '<span class="ok">链路正常</span> · ' + esc(s.esp_base) + ' → ' + esc(s.dgx_detect);
+  }catch(e){ $('statline').textContent='状态读取失败: '+e }
+  try{
+    const st = await fetch('/api/esp_stat',{cache:'no-store'}).then(r=>r.json());
+    $('espstat').innerHTML = '距离 <b>' + (st.mm/10).toFixed(1) + ' cm</b> · 麦克风 RMS ' + st.rms +
+      ' · 帧 ' + st.frames + ' · 音量 ' + st.vol + ' · 网关 ' + esc(st.gw || '未连接');
+  }catch(e){ $('espstat').textContent='眼镜 /stat 读取失败' }
+}
+
+async function detectNow(){
+  toast('正在检测最新帧...');
+  try{
+    const r = await fetch('/api/detect_now',{cache:'no-store'}).then(x=>x.json());
+    if(!r.ok) throw new Error(r.error || '检测失败');
+    toast('完成：' + r.count + ' 个目标 / ' + r.ms + 'ms');
+    await refreshAll();
+  }catch(e){ toast('检测失败: '+e.message) }
+}
+
+async function espCall(ep){
+  try{
+    const r = await fetch('/api/esp?endpoint='+encodeURIComponent(ep),{cache:'no-store'}).then(x=>x.text());
+    toast('/'+ep+' -> ' + r.slice(0,80));
+  }catch(e){ toast('眼镜调用失败: '+e.message) }
+}
+
+function currentSummary(){
+  const list = (lastStatus && lastStatus.last_detect && lastStatus.last_detect.detections) || [];
+  if(!list.length) return '没有检测到目标';
+  const counts = {};
+  list.forEach(function(x){ counts[x.label]=(counts[x.label]||0)+1 });
+  return Object.keys(counts).map(function(k){return k+' '+counts[k]+'个'}).join('，');
+}
+
+var wakeRec = null;
+var wakeOn = false;
+var lastWake = 0;
+function toggleWake(){
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ toast('当前浏览器不支持语音识别，请用 Chrome/Edge'); return }
+  if(wakeOn){
+    wakeOn=false;
+    if(wakeRec){ try{wakeRec.stop()}catch(e){} }
+    wakeRec=null;
+    $('wakeBtn').textContent='开启语音唤醒';
+    $('wakeState').textContent='已关闭语音唤醒';
+    return;
+  }
+  wakeRec = new SR();
+  wakeRec.lang='zh-CN';
+  wakeRec.continuous=true;
+  wakeRec.interimResults=true;
+  wakeRec.maxAlternatives=1;
+  wakeRec.onresult=function(e){
+    var said='';
+    for(var i=e.resultIndex;i<e.results.length;i++) said += e.results[i][0].transcript;
+    var compact=said.replace(/[\s，,。.]/g,'');
+    $('wakeState').textContent='听到：'+said.slice(-60);
+    if(compact.indexOf('小度小度')>=0 && Date.now()-lastWake>4000){
+      lastWake=Date.now();
+      speak('我在呢');
+      handleWakeCommand(compact, said);
+    }
+  };
+  wakeRec.onerror=function(e){ $('wakeState').textContent='识别错误：'+e.error };
+  wakeRec.onend=function(){ if(wakeOn){ try{wakeRec.start()}catch(e){} } };
+  try{
+    wakeRec.start();
+    wakeOn=true;
+    $('wakeBtn').textContent='关闭语音唤醒';
+    $('wakeState').textContent='监听中：请说“小度小度”';
+    toast('语音唤醒已开启');
+  }catch(e){ toast('启动失败：'+e.message) }
+}
+async function handleWakeCommand(compact, raw){
+  if(/播放.*歌|放首歌|听首歌|唱歌/.test(compact)){
+    speak('好的，给你播放一首短曲');
+    try{ await $('song').play() }catch(e){}
+    return;
+  }
+  if(/前面|看见|识别|检测|发现/.test(compact)){
+    await detectNow();
+    speak('检测到 '+currentSummary());
+    return;
+  }
+  if(/在吗|你好|你是谁/.test(compact)){
+    speak('我在呢，可以帮你播放歌曲，也可以说说前面看见了什么');
+    return;
+  }
+  if(/聊天|对话|问答/.test(compact)){
+    var q=raw.replace(/小度小度/g,'').trim();
+    if(q){ $('chatInput').value=q; await askLLM() }
+  }
+}
+
+function playMelody(){
+  if(activeNodes.length){ stopMelody() }
+  audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  if(audioCtx.state==='suspended') audioCtx.resume();
+  const t0 = audioCtx.currentTime + 0.05;
+  melodyNotes.forEach(function(n){
+    const osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
+    osc.type='triangle'; osc.frequency.setValueAtTime(n[0], t0+n[2]);
+    gain.gain.setValueAtTime(0.0001, t0+n[2]);
+    gain.gain.exponentialRampToValueAtTime(0.20, t0+n[2]+0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0+n[2]+n[1]);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t0+n[2]); osc.stop(t0+n[2]+n[1]+0.05);
+    activeNodes.push(osc);
+  });
+  toast('短曲已开始，声音走当前设备默认输出');
+}
+function stopMelody(){
+  activeNodes.forEach(function(n){try{n.stop()}catch(e){}});
+  activeNodes=[];
+  toast('音乐已停止');
+}
+function speak(text){
+  if(!('speechSynthesis' in window)){ toast('当前浏览器不支持语音合成'); return }
+  const u=new SpeechSynthesisUtterance(String(text));
+  u.lang='zh-CN'; u.rate=1.0; u.pitch=1.0;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(u);
+}
+async function askLLM(){
+  const q=$('chatInput').value.trim();
+  if(!q){ toast('先输入一句话'); return }
+  $('answer').className='answer'; $('answer').textContent='正在请求 DeepSeek...';
+  try{
+    const r = await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q:q})}).then(x=>x.json());
+    if(!r.ok) throw new Error(r.error || '请求失败');
+    $('answer').textContent=r.answer;
+    speak(r.answer);
+  }catch(e){ $('answer').className='answer err'; $('answer').textContent='失败: '+e.message }
+}
+
+refreshAll();
+setInterval(refreshAll, 2500);
+</script>
+</body>
+</html>

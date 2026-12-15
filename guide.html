@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080c12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="鳌虾导盲">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/api/icon/192.png">
+<title>鳌虾导盲助手 · AI 眼镜内测台</title>
+<style>
+:root{
+  --bg:#080c12; --panel:#111823; --line:#243247; --fg:#eaf3ff; --dim:#9bb0c9;
+  --ok:#28e0a8; --warn:#ffcb5c; --bad:#ff6b6b; --accent:#5aa9ff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;font-size:16px;line-height:1.5}
+header{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#0d1622,#101d2b)}
+header svg{width:44px;height:44px;flex:none}
+h1{font-size:22px;margin:0;letter-spacing:1px}
+.sub{color:var(--dim);font-size:13px}
+.pills{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pill{border:1px solid var(--line);border-radius:20px;padding:4px 11px;font-size:12px;background:#0d1520;color:var(--dim)}
+.pill b{color:var(--fg);font-weight:600}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--bad);margin-right:5px}
+.dot.on{background:var(--ok)} .dot.warn{background:var(--warn)}
+nav{display:flex;gap:6px;padding:10px 18px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{background:#101a27;color:var(--dim);border:1px solid var(--line);border-radius:9px;padding:9px 17px;font-size:15px;cursor:pointer;white-space:nowrap}
+nav button.active{background:#173456;color:#fff;border-color:var(--accent)}
+main{padding:16px 18px 40px;max-width:1500px;margin:0 auto}
+section{display:none} section.active{display:block}
+.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:16px}
+.card h2{font-size:17px;margin:0 0 12px;color:var(--accent)}
+.videos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:700px){.videos{grid-template-columns:1fr}}
+.vbox{position:relative;background:#05090e;border-radius:10px;overflow:hidden;aspect-ratio:4/3}
+.vbox img{width:100%;height:100%;object-fit:cover;display:block}
+.vbox span{position:absolute;left:8px;top:8px;background:#000b;font-size:12px;padding:3px 8px;border-radius:6px}
+.rot{transform:rotate(180deg)}
+.alert{background:#2a1d0d;border:1px solid #7a5410;color:var(--warn);border-radius:12px;padding:14px;font-size:19px;font-weight:700;min-height:52px;display:flex;align-items:center;gap:10px}
+.alert.clear{background:#0c241c;border-color:#1a6a4f;color:var(--ok)}
+.answer{background:#0b1522;border:1px solid #26466b;border-radius:12px;padding:16px;min-height:88px;font-size:21px;line-height:1.45;margin-top:12px}
+.answer .src{display:block;font-size:12px;color:var(--dim);margin-top:8px}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+button.big{font-size:17px;padding:13px 20px;border-radius:11px;border:1px solid var(--accent);background:#173456;color:#fff;cursor:pointer}
+button.big.rec{background:#8a1f2e;border-color:#ff6b6b}
+button.q{background:#101c2b;color:var(--fg);border:1px solid var(--line);border-radius:9px;padding:10px 13px;font-size:14px;cursor:pointer}
+button.q:hover{border-color:var(--accent)}
+button.q:active{background:#1c3a5e}
+input[type=text]{width:100%;background:#08111c;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:13px;font-size:17px}
+.hint{color:var(--dim);font-size:13px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:9px;text-align:left;vertical-align:top}
+th{color:var(--accent)}
+.tag{display:inline-block;background:#173456;border-radius:6px;padding:1px 7px;font-size:12px;margin-right:5px}
+.map{width:100%;height:auto;border-radius:10px;background:#07101a;border:1px solid var(--line)}
+.steps{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.step{background:#101c2b;border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:120px}
+.step b{display:block;color:var(--accent);font-size:22px;margin-top:4px}
+.kbhead{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.kbhead input{flex:1;min-width:220px}
+.catchips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.catchips button{background:#101c2b;color:var(--dim);border:1px solid var(--line);border-radius:18px;padding:6px 13px;cursor:pointer;font-size:13px}
+.catchips button.on{background:#173456;color:#fff;border-color:var(--accent)}
+.rule{border-bottom:1px solid var(--line);padding:10px 4px;cursor:pointer}
+.rule:hover{background:#162334}
+.rule .kw{color:var(--dim);font-size:12px;margin-top:3px}
+footer{border-top:1px solid var(--line);color:var(--dim);font-size:13px;padding:16px 18px;text-align:center}
+.badge{font-size:12px;border-radius:5px;padding:2px 7px;background:#143a2c;color:var(--ok)}
+.badge.cloud{background:#3a2c14;color:var(--warn)}
+</style>
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 64 64" aria-label="鳌虾眼镜标志">
+    <rect x="4" y="22" width="24" height="20" rx="7" fill="none" stroke="#5aa9ff" stroke-width="3"/>
+    <rect x="36" y="22" width="24" height="20" rx="7" fill="none" stroke="#5aa9ff" stroke-width="3"/>
+    <path d="M28 29h8" stroke="#28e0a8" stroke-width="3"/>
+    <circle cx="16" cy="32" r="4" fill="#28e0a8"/><circle cx="48" cy="32" r="4" fill="#28e0a8"/>
+    <path d="M10 42c6 14 38 14 44 0" fill="none" stroke="#ffcb5c" stroke-width="2" stroke-dasharray="4 3"/>
+  </svg>
+  <div><h1>鳌虾导盲助手</h1><div class="sub">AI 眼镜 · 视觉 · 语音 · 声纹 · 导航 内测台</div></div>
+  <div class="pills">
+    <span class="pill"><span class="dot" id="dotHub"></span>网关 <b id="pHub">--</b></span>
+    <span class="pill"><span class="dot" id="dotEsp"></span>眼镜 <b id="pEsp">--</b></span>
+    <span class="pill"><span class="dot" id="dotYolo"></span>YOLO <b id="pYolo">--</b></span>
+    <span class="pill"><span class="dot" id="dotVlm"></span>VLM <b id="pVlm">--</b></span>
+    <span class="pill"><span class="dot" id="dotAsr"></span>ASR <b id="pAsr">--</b></span>
+    <span class="pill"><span class="dot" id="dotVp"></span>声纹 <b id="pVp">--</b></span>
+  </div>
+</header>
+
+<nav>
+  <button class="active" data-tab="live">实时导盲</button>
+  <button data-tab="nav">导航地图</button>
+  <button data-tab="kb">对答知识库</button>
+  <button data-tab="models">模型清单</button>
+  <button data-tab="help">使用说明</button>
+</nav>
+
+<main>
+<section id="tab-live" class="active">
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>眼镜实时画面</h2>
+        <div class="videos">
+          <div class="vbox"><img id="raw" src="/api/frame/raw.jpg" data-stream="/stream" data-poll="/api/frame/raw.jpg" alt="原始画面"><span>原始 · OV3660</span></div>
+          <div class="vbox"><img id="yolo" src="/api/frame/yolo.jpg" data-stream="/yolo_stream" data-poll="/api/frame/yolo.jpg" alt="YOLO 检测画面"><span>YOLO · DGX</span></div>
+        </div>
+        <div class="row">
+          <button class="q" onclick="rotate()">旋转画面 180°</button>
+          <button class="q" onclick="detectNow()">立即检测一帧</button>
+          <button class="q" onclick="ask('看到什么',true)">AI 视觉详述</button>
+          <button class="q" onclick="esp('rec')">眼镜录音</button>
+        </div>
+        <div class="hint" id="frames">帧数 -- · 检测 --</div>
+      </div>
+      <div class="card">
+        <h2>行走风险播报</h2>
+        <div class="alert clear" id="alert">正在读取前方风险…</div>
+        <div class="hint">风险由 YOLO 检测结果实时生成；过街、台阶、车辆请务必二次确认。</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>语音助手 · 说出指令</h2>
+      <div class="row"><button class="big" id="mic" onclick="toggleMic()">● 开始说话</button>
+        <button class="q" onclick="speak('我在呢，请说需要什么帮助。')">播放唤醒应答</button></div>
+      <div class="row" style="margin-top:8px"><span class="hint" style="margin-right:8px">识别语言</span>
+        <button class="q langbtn" data-lang="zh" onclick="setLang('zh')">国语</button>
+        <button class="q langbtn" data-lang="yue" onclick="setLang('yue')">粤语</button>
+        <button class="q langbtn" data-lang="en" onclick="setLang('en')">English</button>
+        <span class="hint" id="asrLangInfo">当前：国语 SenseVoice</span></div>
+      <input type="text" id="q" placeholder="输入问题，例如：前面有什么？" onkeydown="if(event.key==='Enter')askText()">
+      <div class="row"><button class="q" onclick="askText()">发送问题</button><button class="q" onclick="stopSpeak()">停止播报</button></div>
+      <div class="answer" id="answer">我在呢，请说需要什么帮助。<span class="src">等待提问</span></div>
+      <h2 style="margin-top:18px">快捷指令</h2>
+      <div class="row" id="quick"></div>
+      <div class="hint">浏览器语音需 HTTPS 或本机 localhost。局域网 HTTP 下若无法录音，请用文字输入或手机 APK。</div>
+    </div>
+  </div>
+</section>
+
+<section id="tab-nav">
+  <div class="grid">
+    <div class="card">
+      <h2>导盲导航地图（示意）</h2>
+      <svg class="map" viewBox="0 0 800 460" role="img" aria-label="从当前位置经斑马线到目的地的导航路线">
+        <defs>
+          <pattern id="road" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#0b1522"/><path d="M0 39h40" stroke="#1b2b3f"/></pattern>
+          <marker id="arrow" markerWidth="12" markerHeight="12" refX="9" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#28e0a8"/></marker>
+        </defs>
+        <rect width="800" height="460" fill="url(#road)"/>
+        <rect x="0" y="150" width="800" height="110" fill="#111d2c" stroke="#2b3e58"/>
+        <g stroke="#e8d66a" stroke-width="7" stroke-dasharray="26 16"><path d="M300 205H500"/></g>
+        <rect x="60" y="40" width="190" height="90" rx="8" fill="#12243a" stroke="#3a5a7e"/>
+        <text x="85" y="80" fill="#9bb0c9" font-size="17">教学楼 A</text>
+        <text x="85" y="108" fill="#9bb0c9" font-size="13">目标入口</text>
+        <rect x="560" y="300" width="190" height="90" rx="8" fill="#12243a" stroke="#3a5a7e"/>
+        <text x="585" y="340" fill="#9bb0c9" font-size="17">当前位置</text>
+        <text x="585" y="368" fill="#9bb0c9" font-size="13">眼镜已联网</text>
+        <path d="M650 300 V255 H400 V205 H155 V130" fill="none" stroke="#28e0a8" stroke-width="5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+        <circle cx="650" cy="300" r="9" fill="#ffcb5c"/><circle cx="400" cy="205" r="8" fill="#ffcb5c"/><circle cx="155" cy="130" r="9" fill="#28e0a8"/>
+        <g transform="translate(380,160)">
+          <rect width="44" height="30" rx="5" fill="#0a0f16" stroke="#3a5a7e"/>
+          <circle cx="14" cy="15" r="7" fill="#ff5a5a"/><circle cx="30" cy="15" r="7" fill="#243040"/>
+        </g>
+        <g transform="translate(210,300)" stroke="#ffcb5c" fill="none" stroke-width="3">
+          <path d="M0 0h90M12 0v30M42 0v30M72 0v30"/>
+        </g>
+        <text x="210" y="350" fill="#ffcb5c" font-size="14">盲道 / 台阶提示</text>
+        <g transform="translate(620,60)"><circle cx="24" cy="24" r="22" fill="#12243a" stroke="#3a5a7e"/><text x="15" y="30" fill="#5aa9ff" font-size="20">①</text></g>
+        <text x="656" y="70" fill="#eaf3ff" font-size="16">直行 约 30 步</text>
+        <g transform="translate(620,110)"><circle cx="24" cy="24" r="22" fill="#12243a" stroke="#3a5a7e"/><text x="15" y="30" fill="#5aa9ff" font-size="20">②</text></g>
+        <text x="656" y="120" fill="#eaf3ff" font-size="16">听车流后过斑马线</text>
+        <g transform="translate(620,160)"><circle cx="24" cy="24" r="22" fill="#12243a" stroke="#3a5a7e"/><text x="15" y="30" fill="#5aa9ff" font-size="20">③</text></g>
+        <text x="656" y="170" fill="#eaf3ff" font-size="16">左转 到达入口</text>
+      </svg>
+    </div>
+    <div class="card">
+      <h2>导航控制</h2>
+      <div class="steps">
+        <div class="step">当前指令<b id="navStep">直行</b></div>
+        <div class="step">已行走<b id="navCount">0 步</b></div>
+        <div class="step">风险等级<b id="navRisk">待检测</b></div>
+      </div>
+      <div class="row" style="margin-top:16px">
+        <button class="big" onclick="navSay('直行')">直行</button>
+        <button class="big" onclick="navSay('向左转')">左转</button>
+        <button class="big" onclick="navSay('向右转')">右转</button>
+        <button class="big" onclick="navSay('停下')">停下</button>
+      </div>
+      <div class="answer" id="navAnswer">请告诉我目的地，我来引导。<span class="src">导航助手</span></div>
+      <h2 style="margin-top:18px">空间音频导引 · Harvard Mobilio</h2>
+      <div class="hint">障碍越近提示音越快；左侧障碍左耳响，右侧障碍右耳响。公式移植自 Harvard Slade Lab Mobilio (MIT)。</div>
+      <div class="row" style="margin-top:8px">
+        <button class="q" onclick="playSpatial()">播放当前障碍提示音</button>
+        <button class="q" onclick="toggleAutoAudio()" id="autoAudioBtn">开启连续导引</button>
+        <button class="q" onclick="stopAudio()">停止</button>
+      </div>
+      <div class="answer" id="audioState" style="margin-top:8px">尚未播放。点「播放当前障碍提示音」试听。</div>
+      <h2 style="margin-top:18px">无障碍设施识别 · UMass NavAble</h2>
+      <div class="hint" id="accessList">加载 11 类无障碍设施标签…</div>
+      <h2 style="margin-top:18px">场景贴图</h2>
+      <div class="row">
+        <svg width="92" height="72" viewBox="0 0 92 72"><rect width="92" height="72" rx="8" fill="#101c2b"/><rect x="10" y="18" width="72" height="40" rx="6" fill="#0a1018" stroke="#3a5a7e"/><circle cx="31" cy="38" r="8" fill="#ff5a5a"/><circle cx="61" cy="38" r="8" fill="#243040"/><text x="26" y="66" fill="#9bb0c9" font-size="11">红绿灯</text></svg>
+        <svg width="92" height="72" viewBox="0 0 92 72"><rect width="92" height="72" rx="8" fill="#101c2b"/><g stroke="#e8d66a" stroke-width="6"><path d="M6 46h80M18 46V26M40 46V26M62 46V26"/></g><text x="24" y="66" fill="#9bb0c9" font-size="11">斑马线</text></svg>
+        <svg width="92" height="72" viewBox="0 0 92 72"><rect width="92" height="72" rx="8" fill="#101c2b"/><path d="M8 56h76M20 56l10-26h22l10 26" fill="none" stroke="#ffcb5c" stroke-width="4"/><rect x="32" y="16" width="20" height="14" fill="#ffcb5c"/><text x="24" y="68" fill="#9bb0c9" font-size="11">施工路障</text></svg>
+        <svg width="92" height="72" viewBox="0 0 92 72"><rect width="92" height="72" rx="8" fill="#101c2b"/><circle cx="46" cy="30" r="12" fill="none" stroke="#28e0a8" stroke-width="4"/><path d="M46 42v14M34 52l12-10 12 10" fill="none" stroke="#28e0a8" stroke-width="4"/><text x="24" y="68" fill="#9bb0c9" font-size="11">行人</text></svg>
+      </div>
+      <div class="hint">示意地图仅用于交互演示，不作为真实定位依据。</div>
+    </div>
+  </div>
+</section>
+
+<section id="tab-kb">
+  <div class="card">
+    <h2>导盲关键词与对答库 <span id="kbStat" class="badge">加载中</span></h2>
+    <div class="kbhead"><input id="kbSearch" placeholder="搜索关键词或对答，例如：台阶、红灯、我迷路了" oninput="renderKB()"></div>
+    <div class="catchips" id="kbCats"></div>
+    <div id="kbList"></div>
+  </div>
+</section>
+
+<section id="tab-models">
+  <div class="card">
+    <h2>已部署模型 · 本地与云端</h2>
+    <table><thead><tr><th>能力</th><th>模型</th><th>位置</th><th>状态</th></tr></thead><tbody id="modelRows"></tbody></table>
+    <div class="hint" id="modelNote">状态每 15 秒刷新。</div>
+  </div>
+  <div class="card">
+    <h2>本地 / 云端路由规则</h2>
+    <table><thead><tr><th>请求类型</th><th>优先路由</th><th>兜底</th></tr></thead><tbody>
+      <tr><td>唤醒、求助、导航指令</td><td><span class="badge">本地关键词库</span></td><td>无网也能应答</td></tr>
+      <tr><td>前方障碍、人数</td><td><span class="badge">本地 YOLO + 模板</span></td><td>VLM 画面描述</td></tr>
+      <tr><td>视觉描述、能不能走</td><td><span class="badge">本地 Qwen3-VL-2B</span></td><td>检测结果模板</td></tr>
+      <tr><td>语音识别</td><td><span class="badge">DGX SenseVoice</span></td><td>手机系统识别</td></tr>
+      <tr><td>声纹确认</td><td><span class="badge">DGX CAM++ 192维</span></td><td>网页录入</td></tr>
+      <tr><td>开放问答</td><td><span class="badge cloud">云端 DeepSeek</span></td><td>本地知识库</td></tr>
+    </tbody></table>
+  </div>
+</section>
+
+<section id="tab-help">
+  <div class="card">
+    <h2>怎么用</h2>
+    <div class="answer" style="font-size:17px">
+      1. 手机或电脑连接眼镜热点 <b>AI-Glasses</b>（密码 12345678），或接入同一局域网。<br>
+      2. 打开本页，顶部六个状态点全绿即可使用。<br>
+      3. 点「开始说话」说「小度小度」，会听到「我在呢」；再说「前面有什么」「能过吗」「怎么走」。<br>
+      4. 手机端请安装鳌虾眼镜助手 APK，按眼镜上的按钮触发语音交互。<br>
+      5. 对答库中点击任意条目即可直接朗读。
+    </div>
+    <h2 style="margin-top:18px">iPhone / iPad 使用（无需装 App）</h2>
+    <div class="hint" style="font-size:15px">
+      iPhone 不能装安卓 APK，但本页已适配 Safari：用 Safari 打开本页 → 点底部「分享」→「添加到主屏幕」，
+      即变成一个全屏 App（图标「鳌虾导盲」），下次点图标直接进。画面走静态帧轮询（Safari 不支持 MJPEG 流），
+      语音走 Web Audio 录音→网关 SenseVoice 识别，点「开始说话」后<b>再点一次结束</b>即可。
+    </div>
+    <h2 style="margin-top:18px">安卓安装包（v8）</h2>
+    <div class="hint" style="font-size:15px">
+      安卓手机停在「传输文件 / MTP」时无法用数据线自动装，直接在本机浏览器下载后点安装即可。
+    </div>
+    <div class="row" style="margin-top:10px">
+      <a class="q" href="/apk/aoxia-glasses.apk" style="text-decoration:none;display:inline-block;padding:12px 18px;border-radius:10px;background:#155eaa;color:#fff">下载 APK v8</a>
+    </div>
+    <h2 style="margin-top:18px">边界与安全</h2>
+    <div class="hint" style="font-size:15px">
+      本系统为辅助工具，识别结果仅供参考，不能替代盲杖、导盲犬、专业无障碍设施或医疗建议。
+      过街、用药、求助等场景请务必通过听觉、盲杖或他人二次确认。
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>鳌虾导盲助手 · 本地网关 + DGX 推理 · 内网与公网同页可用 · 内测版本</footer>
+
+<script>
+var KB=[], CATS=[], curCat='全部', micOn=false, recog=null, steps=0, statusTimer=null;
+var QUICK=['小度小度','前面有什么','能过吗','怎么走','我迷路了','红灯','台阶','读一下','我摔倒了','介绍自己'];
+var CAT_ORDER=['唤醒','障碍','交通','导航','问路','求助','环境','视觉','声纹','设备','安全'];
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function api(path){return path}
+
+function setTab(name){
+  document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('active',b.dataset.tab===name)});
+  document.querySelectorAll('main section').forEach(function(s){s.classList.toggle('active',s.id==='tab-'+name)});
+  if(name==='kb') loadKB();
+  if(name==='models') refreshStatus();
+}
+document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){setTab(b.dataset.tab)}});
+
+function dot(id,on,warn){var e=document.getElementById(id); if(!e)return; e.className='dot'+(on?' on':(warn?' warn':''))}
+function refreshStatus(){
+  fetch(api('/api/status')).then(function(r){return r.json()}).then(function(d){
+    document.getElementById('pHub').textContent=d.ok?'在线':'离线'; dot('dotHub',!!d.ok);
+    document.getElementById('pEsp').textContent=d.reader_error?'异常':'在线'; dot('dotEsp',!d.reader_error,!!d.reader_error);
+    document.getElementById('pYolo').textContent=d.dgx_health&&d.dgx_health.ok?'在线':'离线'; dot('dotYolo',!!(d.dgx_health&&d.dgx_health.ok));
+    var v=d.vlm_health&&d.vlm_health.ok; document.getElementById('pVlm').textContent=v?'GPU':'离线'; dot('dotVlm',!!v);
+    document.getElementById('frames').textContent='接收帧 '+d.frames_rx+' · 检测 '+d.detect_count+' · 每秒约 '+(d.frames_rx/Math.max(1,d.uptime_s)).toFixed(1)+' 帧';
+    renderModels(d);
+  }).catch(function(){document.getElementById('pHub').textContent='离线';dot('dotHub',false)});
+  fetch(api('/api/vlm/health')).then(function(r){return r.json()}).then(function(d){
+    document.getElementById('pVlm').textContent=d.ok?'GPU':'离线'; dot('dotVlm',!!d.ok);
+  }).catch(function(){});
+  fetch(api('/api/asr_health')).then(function(r){return r.json()}).then(function(d){
+    document.getElementById('pAsr').textContent=d.ok?'就绪':'离线'; dot('dotAsr',!!d.ok);
+  }).catch(function(){});
+  fetch(api('/api/voiceprint/list')).then(function(r){return r.json()}).then(function(d){
+    var n=(d.speakers||[]).length; document.getElementById('pVp').textContent=n+'人'; dot('dotVp',n>0,n===0);
+  }).catch(function(){});
+}
+function renderModels(d){
+  var m=d.models||{}; var rows=[
+    ['视觉检测','YOLOv8n · 80类','DGX 8899',d.dgx_health&&d.dgx_health.ok?'运行中':'离线'],
+    ['视觉语言','Qwen3-VL-2B-Instruct','DGX 18001 · CUDA',d.vlm_health&&d.vlm_health.ok?'运行中':'离线'],
+    ['语音识别·国语','SenseVoice small int8','DGX 8911',(d.asr_health&&d.asr_health.ok)?'运行中':'离线'],
+    ['语音识别·粤语','Whisper large-v3 (yue)','DGX 8912 · CPU',(d.asr_health&&d.asr_health.multilang&&d.asr_health.multilang.ok)?'就绪('+(d.asr_health.multilang.status.yue||'lazy')+')':'离线'],
+    ['语音识别·英语','Whisper small (en)','DGX 8912 · CPU',(d.asr_health&&d.asr_health.multilang&&d.asr_health.multilang.ok)?'就绪('+(d.asr_health.multilang.status.en||'lazy')+')':'离线'],
+    ['声纹识别','CAM++ 192维','DGX 8910','见状态点'],
+    ['语音合成','系统 TTS 中文','浏览器/手机','就绪'],
+    ['关键词对答','导盲知识库 v2 '+(d.guide_kb?d.guide_kb.total:0)+'条','本机网关',d.guide_kb?'已加载':'未加载'],
+    ['无障碍设施·移植','NavAble 11类 (NeurIPS 2026)','本机·算法移植','已适配'],
+    ['空间音频导引·移植','Mobilio (Harvard Slade Lab)','浏览器 WebAudio','已适配'],
+    ['开放问答','DeepSeek','云端 API','需联网']
+  ];
+  document.getElementById('modelRows').innerHTML=rows.map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td>'+esc(r[3])+'</td></tr>'}).join('');
+}
+
+function refreshRisk(){
+  fetch(api('/api/guide/risk')).then(function(r){return r.json()}).then(function(d){
+    var el=document.getElementById('alert');
+    if(d.alert){el.textContent='⚠ '+d.alert;el.className='alert'}
+    else{el.textContent='✓ 前方暂未发现明显障碍';el.className='alert clear'}
+    document.getElementById('navRisk').textContent=d.alert?'需确认':'正常';
+  }).catch(function(){});
+}
+
+function speak(text){
+  if(!('speechSynthesis' in window))return;
+  window.speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(String(text||''));
+  u.lang='zh-CN'; u.rate=0.95; u.pitch=1.05;
+  window.speechSynthesis.speak(u);
+}
+function stopSpeak(){if('speechSynthesis' in window)window.speechSynthesis.cancel()}
+function showAnswer(text,src){
+  document.getElementById('answer').innerHTML=esc(text)+'<span class="src">'+esc(src||'助手')+'</span>';
+  speak(text);
+}
+function ask(q,useVlm){
+  if(!q)return;
+  document.getElementById('q').value=q;
+  showAnswer('正在思考…',q);
+  fetch(api('/api/chat'),{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({q:q,use_vlm:!!useVlm})})
+    .then(function(r){return r.json()})
+    .then(function(d){
+      if(!d.ok){showAnswer('抱歉，'+d.error,'错误');return}
+      var tag=d.source==='local_vlm_qwen3vl2b'?'本地 VLM':(d.source==='local_kb'?'本地知识库':'云端 DeepSeek');
+      showAnswer(d.answer||d.answerText||'没有答案',tag+(d.latency_ms?' · '+Math.round(d.latency_ms)+'ms':''));
+    }).catch(function(e){showAnswer('网络错误，请检查网关','错误')});
+}
+function askText(){ask(document.getElementById('q').value.trim(),false)}
+function rotate(){document.getElementById('raw').classList.toggle('rot');document.getElementById('yolo').classList.toggle('rot')}
+function detectNow(){fetch(api('/api/detect_now')).then(function(r){return r.json()}).then(function(d){refreshRisk();refreshStatus();showAnswer('检测完成，'+((d.detections||[]).length)+' 个目标','YOLO')})}
+function esp(ep){fetch(api('/api/esp?endpoint='+ep)).then(function(r){return r.text()}).then(function(t){showAnswer('眼镜 '+ep+' 已触发 '+t,'ESP32')})}
+function navSay(q){
+  steps++; document.getElementById('navStep').textContent=q; document.getElementById('navCount').textContent=steps+' 步';
+  ask(q,false);
+}
+
+/* ---- iOS 兼容：Web Audio 录音 → WAV → 网关 ASR ---- */
+var isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var recStream=null, recCtx=null, recNodes=null, recChunks=[];
+
+function encodeWav(samples,rate){
+  var buf=new ArrayBuffer(44+samples.length*2), v=new DataView(buf);
+  function ws(o,s){for(var i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))}
+  ws(0,'RIFF'); v.setUint32(4,36+samples.length*2,true); ws(8,'WAVE');
+  ws(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,rate,true); v.setUint32(28,rate*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true);
+  ws(36,'data'); v.setUint32(40,samples.length*2,true);
+  var off=44; for(var i=0;i<samples.length;i++,off+=2){var s=Math.max(-1,Math.min(1,samples[i]));v.setInt16(off,s<0?s*0x8000:s*0x7fff,true)}
+  return new Blob([buf],{type:'audio/wav'});
+}
+
+function micBtn(on,label){
+  var b=document.getElementById('mic');
+  b.textContent=label; b.classList.toggle('rec',on); micOn=on;
+}
+
+function stopMicRecord(send){
+  if(!recNodes){micBtn(false,'● 开始说话');return}
+  try{recNodes.processor.disconnect();recNodes.src.disconnect();recStream.getTracks().forEach(function(t){t.stop()});if(recCtx)recCtx.close()}catch(e){}
+  recNodes=null;recStream=null;recCtx=null;
+  if(!send||!recChunks.length){micBtn(false,'● 开始说话');return}
+  var rate=recNodesRate||16000, total=0;
+  recChunks.forEach(function(c){total+=c.length});
+  var all=new Float32Array(total), off=0;
+  recChunks.forEach(function(c){all.set(c,off);off+=c.length});
+  var wav=encodeWav(all,rate); recChunks=[];
+  micBtn(false,'识别中…');
+  fetch(api('/api/asr?lang='+asrLang),{method:'POST',headers:{'Content-Type':'audio/wav'},body:wav})
+    .then(function(r){return r.json()})
+    .then(function(d){
+      var t=(d.text||d.result||'').trim();
+      if(t){showAnswer(t,'语音识别');ask(t,false)}
+      else{micBtn(false,'● 开始说话');showAnswer('没听清，请再说一次','提示')}
+    })
+    .catch(function(e){micBtn(false,'● 开始说话');showAnswer('识别失败：'+e,'错误')});
+}
+
+var asrLang='zh';
+var LANG_LABEL={zh:'国语 SenseVoice',yue:'粤语 Whisper',en:'英语 Whisper'};
+function setLang(l){
+  asrLang=l;
+  document.querySelectorAll('.langbtn').forEach(function(b){
+    b.style.outline=(b.dataset.lang===l)?'2px solid #3fb950':'none';
+  });
+  document.getElementById('asrLangInfo').textContent='当前：'+LANG_LABEL[l];
+}
+
+var recNodesRate=16000;
+function startMicRecord(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    showAnswer('当前浏览器不支持录音，请用文字输入','提示');return;
+  }
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})
+    .then(function(stream){
+      recStream=stream; recChunks=[];
+      var AC=window.AudioContext||window.webkitAudioContext;
+      recCtx=new AC(); if(recCtx.state==='suspended')recCtx.resume();
+      recNodesRate=recCtx.sampleRate||16000;
+      var src=recCtx.createMediaStreamSource(stream);
+      // ScriptProcessor 兼容性最好（iOS Safari 也支持），缓冲 4096
+      var proc=recCtx.createScriptProcessor(4096,1,1);
+      proc.onaudioprocess=function(e){recChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)))};
+      src.connect(proc); proc.connect(recCtx.destination);
+      recNodes={src:src,processor:proc};
+      micBtn(true,'■ 正在听，再点结束');
+      speak('我在呢，请说需要什么帮助。');
+      // 最长 12 秒自动结束
+      window._micTimer=setTimeout(function(){if(micOn)stopMicRecord(true)},12000);
+    })
+    .catch(function(e){showAnswer('麦克风权限被拒绝：'+e,'提示')});
+}
+
+function toggleMic(){
+  if(micOn){
+    if(window._micTimer){clearTimeout(window._micTimer);window._micTimer=null}
+    stopMicRecord(true); return;
+  }
+  if(isIOS||!('webkitSpeechRecognition' in window)&&!('SpeechRecognition' in window)){
+    startMicRecord(); return;
+  }
+  var R=window.SpeechRecognition||window.webkitSpeechRecognition;
+  recog=new R(); recog.lang='zh-CN'; recog.continuous=false; recog.interimResults=false;
+  recog.onstart=function(){micBtn(true,'■ 正在听…')};
+  recog.onend=function(){micBtn(false,'● 开始说话')};
+  recog.onerror=function(e){micBtn(false,'● 开始说话');showAnswer('语音识别错误 '+e.error+'，已切换到录音模式','提示');startMicRecord()};
+  recog.onresult=function(e){var t=e.results[0][0].transcript;micBtn(false,'● 开始说话');ask(t,false)};
+  try{recog.start();speak('我在呢，请说需要什么帮助。')}catch(e){startMicRecord()}
+}
+
+function loadKB(){
+  if(KB.length){renderKB();return}
+  fetch(api('/api/guide/kb')).then(function(r){return r.json()}).then(function(d){
+    KB=d.rules||[]; CATS=d.stats.categories||{};
+    document.getElementById('kbStat').textContent=KB.length+' 条 · '+Object.keys(CATS).length+' 类';
+    document.getElementById('kbCats').innerHTML=['全部'].concat(CAT_ORDER).map(function(c){
+      return '<button class="'+(c===curCat?'on':'')+'" onclick="curCat=\''+c+'\';renderKB()">'+esc(c)+(CATS[c]?' '+CATS[c]:'')+'</button>'
+    }).join('');
+    renderKB();
+  }).catch(function(){document.getElementById('kbStat').textContent='加载失败'});
+}
+function renderKB(){
+  var kw=document.getElementById('kbSearch').value.trim().toLowerCase();
+  var list=KB.filter(function(r){
+    if(curCat!=='全部'&&r.cat!==curCat)return false;
+    if(!kw)return true;
+    return (r.keys.join(' ')+r.answer+r.cat).toLowerCase().indexOf(kw)>=0;
+  });
+  document.getElementById('kbList').innerHTML=list.map(function(r,i){
+    return '<div class="rule" data-i="'+i+'">'+
+      '<b>'+esc(r.cat)+' · '+esc(r.id)+'</b><div>'+esc(r.answer)+'</div>'+
+      '<div class="kw">关键词：'+esc(r.keys.join(' / '))+'</div></div>'
+  }).join('');
+  document.querySelectorAll('.rule').forEach(function(el){
+    el.onclick=function(){var r=list[parseInt(el.dataset.i,10)];speak(r.tts||r.answer);showAnswer(r.answer,'知识库 · '+r.cat)};
+  });
+}
+
+function initQuick(){
+  document.getElementById('quick').innerHTML=QUICK.map(function(q){return '<button class="q" onclick="ask(\''+q.replace(/'/g,"\\'")+'\',false)">'+esc(q)+'</button>'}).join('');
+}
+
+/* ---- Harvard Mobilio 空间音频导引（WebAudio 实现） ---- */
+var audioCtx=null, autoAudio=false, audioTimer=null;
+function getAudio(){if(!audioCtx){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;audioCtx=new C()}if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx}
+function beep(rate,pan,pitch,ms){
+  var ac=getAudio(); if(!ac)return;
+  var now=ac.currentTime, dur=(ms||70)/1000;
+  var osc=ac.createOscillator(), gain=ac.createGain(), panner=null;
+  osc.type='sine'; osc.frequency.value=740*(pitch||1);
+  if(ac.createStereoPanner){panner=ac.createStereoPanner();panner.pan.value=Math.max(-1,Math.min(1,pan||0));osc.connect(panner);panner.connect(gain)}else{osc.connect(gain)}
+  gain.gain.setValueAtTime(0.0001,now);
+  gain.gain.exponentialRampToValueAtTime(0.28,now+0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001,now+dur);
+  osc.start(now); osc.stop(now+dur+0.02);
+}
+function fetchAudio(){
+  return fetch(api('/api/guide/audio')).then(function(r){return r.json()});
+}
+function playSpatial(){
+  fetchAudio().then(function(d){
+    var a=d.audio||{},el=document.getElementById('audioState');
+    if(!a.active){el.textContent='前方通畅（无近距离障碍）';return}
+    el.textContent=a.text+' · 提示频率 '+a.rate+' Hz · 声像 '+a.pan;
+    var interval=Math.round(1000/Math.max(1,a.rate));
+    beep(a.rate,a.pan,a.pitch,Math.min(90,Math.max(35,interval*0.45)));
+    speak(a.text);
+  }).catch(function(e){document.getElementById('audioState').textContent='音频接口不可用：'+e});
+}
+function stopAudio(){
+  autoAudio=false;
+  if(audioTimer){clearInterval(audioTimer);audioTimer=null}
+  document.getElementById('autoAudioBtn').textContent='开启连续导引';
+  document.getElementById('audioState').textContent='已停止。';
+  stopSpeak();
+}
+var autoInterval=500;
+function autoTick(){
+  if(!autoAudio)return;
+  fetchAudio().then(function(dd){
+    if(!autoAudio)return;
+    var x=dd.audio||{};
+    var iv=Math.max(180,Math.round(1000/Math.max(1,x.rate||2)));
+    if(x.active){
+      beep(x.rate,x.pan,x.pitch,Math.min(90,Math.max(35,iv*0.45)));
+      document.getElementById('audioState').textContent=x.text+' · '+x.rate+' Hz';
+    }else{
+      document.getElementById('audioState').textContent='前方通畅';
+    }
+    if(iv!==autoInterval){autoInterval=iv;clearInterval(audioTimer);audioTimer=setInterval(autoTick,iv)}
+  }).catch(function(){});
+}
+function toggleAutoAudio(){
+  if(autoAudio){stopAudio();return}
+  autoAudio=true; getAudio(); autoInterval=500;
+  document.getElementById('autoAudioBtn').textContent='关闭连续导引';
+  document.getElementById('audioState').textContent='连续导引已开启';
+  audioTimer=setInterval(autoTick,autoInterval);
+}
+function loadAccessibility(){
+  fetch(api('/api/guide/accessibility')).then(function(r){return r.json()}).then(function(d){
+    var zh=d.labels_zh||{},classes=d.classes||[];
+    document.getElementById('accessList').innerHTML=classes.filter(function(c){return c!=='background'}).map(function(c){
+      return '<button class="q" onclick="ask(\''+esc(zh[c]||c)+'在哪\',false)" style="margin:3px">'+esc(zh[c]||c)+'</button>'
+    }).join(' ')+'<div class="hint" style="margin-top:6px">来源：'+esc(d.source)+'</div>';
+  }).catch(function(){document.getElementById('accessList').textContent='加载失败'});
+}
+/* ---- 自适应画面：本地走 MJPEG；Tailscale/外网/WebView 走静态帧轮询，断线可自恢复 ---- */
+var frameTimer=null, yoloTimer=null, frameMode='';
+function isFastLocal(){
+  var h=location.hostname||'';
+  return h==='localhost'||h==='127.0.0.1'||/^192\.168\./.test(h)||/^10\./.test(h)||/^172\.(1[6-9]|2\d|3[01])\./.test(h);
+}
+function snapFrame(id){
+  var el=document.getElementById(id); if(!el)return;
+  var base=el.getAttribute('data-poll')||el.getAttribute('data-ios')||'/api/frame/'+(id==='raw'?'raw':'yolo')+'.jpg';
+  el.src=base+(base.indexOf('?')>=0?'&':'?')+'t='+Date.now();
+}
+function setupFrames(){
+  var forcePoll=location.search.indexOf('poll=1')>=0;
+  var poll=forcePoll||isIOS||!isFastLocal()||/; wv\)/.test(navigator.userAgent||'');
+  if(poll){
+    frameMode='poll';
+    snapFrame('raw'); snapFrame('yolo');
+    if(frameTimer)clearInterval(frameTimer);
+    if(yoloTimer)clearInterval(yoloTimer);
+    frameTimer=setInterval(function(){snapFrame('raw')},450);
+    yoloTimer=setInterval(function(){snapFrame('yolo')},900);
+  }else{
+    frameMode='mjpeg';
+    if(frameTimer){clearInterval(frameTimer);frameTimer=null}
+    if(yoloTimer){clearInterval(yoloTimer);yoloTimer=null}
+    var raw=document.getElementById('raw'), yolo=document.getElementById('yolo');
+    if(raw)raw.src=raw.getAttribute('data-stream')||'/stream';
+    if(yolo)yolo.src=yolo.getAttribute('data-stream')||'/yolo_stream';
+  }
+}
+window.addEventListener('online',setupFrames);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)setupFrames()});
+// iOS 要求音频/语音必须在用户手势里首次解锁
+function unlockAudio(){
+  if(!isIOS)return;
+  try{
+    var C=window.AudioContext||window.webkitAudioContext;
+    if(C&&!audioCtx){audioCtx=new C();var b=audioCtx.createBuffer(1,1,22050);var s=audioCtx.createBufferSource();s.buffer=b;s.connect(audioCtx.destination);s.start(0)}
+    if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();
+    if('speechSynthesis' in window){var u=new SpeechSynthesisUtterance(' ');u.lang='zh-CN';window.speechSynthesis.speak(u)}
+  }catch(e){}
+  document.removeEventListener('touchend',unlockAudio);
+  document.removeEventListener('click',unlockAudio);
+}
+document.addEventListener('touchend',unlockAudio,false);
+document.addEventListener('click',unlockAudio,false);
+
+setLang('zh'); initQuick(); refreshStatus(); refreshRisk(); loadAccessibility(); setupFrames();
+setInterval(refreshStatus,15000); setInterval(refreshRisk,6000);
+</script>
+</body>
+</html>

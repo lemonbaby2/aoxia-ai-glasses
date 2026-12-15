@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>鳌虾眼镜 · 远程定位与隔空对话</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; background:#080c12; color:#e8eef7; font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+  .wrap { max-width:920px; margin:0 auto; padding:24px 18px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:#8ea3bd; font-size:12px; margin-bottom:18px; }
+  .card { background:#121821; border:1px solid #1f2a38; border-radius:12px; padding:16px; margin-bottom:14px; }
+  .card h2 { font-size:14px; margin:0 0 10px; color:#9fd0ff; }
+  .kv { display:grid; grid-template-columns:120px 1fr; gap:6px 12px; font-size:13px; }
+  .k { color:#8ea3bd; }
+  input, textarea { width:100%; box-sizing:border-box; background:#0e141d; color:#e8eef7; border:1px solid #27364a; border-radius:8px; padding:9px 10px; font:13px/1.4 inherit; }
+  textarea { min-height:74px; resize:vertical; }
+  button { background:#155ea8; color:#fff; border:0; border-radius:8px; padding:9px 16px; font:13px inherit; cursor:pointer; }
+  button.ghost { background:#1b2431; color:#e8eef7; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .row > input { flex:1; }
+  #log { max-height:340px; overflow:auto; white-space:pre-wrap; font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace; }
+  a { color:#62b6ff; }
+  .muted { color:#8ea3bd; font-size:12px; }
+  .ok { color:#3fd68b; }
+  .warn { color:#ffc857; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>鳌虾眼镜 · 远程控制台</h1>
+  <div class="sub">通过 Tailscale 访问：<code>http://100.90.136.43:19097/remote.html</code>。远程消息由手机 APK 轮询后播报（TTS + ESP32 /say）。</div>
+
+  <div class="card">
+    <h2>远程口令（可选）</h2>
+    <div class="row">
+      <input id="token" type="password" placeholder="如果网关设置了 REMOTE_TOKEN，在这里填写">
+      <button class="ghost" onclick="saveToken()">保存</button>
+    </div>
+    <div class="muted">默认留空即可，入口本身只在 Tailscale 私网内开放。</div>
+  </div>
+
+  <div class="card">
+    <h2>眼镜定位</h2>
+    <div class="kv">
+      <div class="k">状态</div><div id="locState">读取中...</div>
+      <div class="k">坐标</div><div id="locCoord">-</div>
+      <div class="k">精度 / 来源</div><div id="locMeta">-</div>
+      <div class="k">更新时间</div><div id="locTime">-</div>
+      <div class="k">地图</div><div id="locMap">-</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>隔空对话 · 发给眼镜</h2>
+    <textarea id="msg" placeholder="输入要让眼镜/手机播报的话"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button onclick="send()">发送并播报</button>
+      <button class="ghost" onclick="document.getElementById('msg').value=''">清空</button>
+      <span class="muted" id="sendResult"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>眼镜回话 / 播报回执</h2>
+    <div id="log">等待回话...</div>
+  </div>
+</div>
+
+<script>
+var lastSeq = 0;
+function token() { return localStorage.getItem('aoxia_remote_token') || ''; }
+function saveToken() { localStorage.setItem('aoxia_remote_token', document.getElementById('token').value.trim()); refresh(); }
+document.getElementById('token').value = token();
+
+function headers() {
+  var h = {'Content-Type':'application/json'};
+  if (token()) h['X-Aoxia-Token'] = token();
+  return h;
+}
+async function api(path, options) {
+  var r = await fetch(path, options || {});
+  var t = await r.text();
+  var j = {};
+  try { j = JSON.parse(t); } catch (e) { j = {ok:false, error:t.slice(0,200)}; }
+  if (!r.ok || j.ok === false) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+function fmtTime(ts) {
+  if (!ts) return '-';
+  var d = new Date(ts * 1000);
+  return d.toLocaleString('zh-CN', {hour12:false});
+}
+async function refreshLocation() {
+  try {
+    var j = await api('/api/location/current');
+    var l = j.location;
+    var st = document.getElementById('locState');
+    if (!l) { st.className='warn'; st.textContent='尚未收到定位上报'; return; }
+    st.className = j.stale ? 'warn' : 'ok';
+    st.textContent = j.stale ? ('定位过期 ' + j.age_s + ' 秒') : ('在线 · ' + j.age_s + ' 秒前');
+    document.getElementById('locCoord').textContent = l.lat.toFixed(6) + ', ' + l.lon.toFixed(6);
+    document.getElementById('locMeta').textContent = (l.accuracy == null ? '未知' : l.accuracy.toFixed(1) + ' m') + ' / ' + l.provider + ' / ' + l.device;
+    document.getElementById('locTime').textContent = fmtTime(l.server_ts);
+    document.getElementById('locMap').innerHTML = '<a target="_blank" href="https://uri.amap.com/marker?position=' + l.lon + ',' + l.lat + '">高德地图打开</a>';
+  } catch (e) {
+    document.getElementById('locState').className='warn';
+    document.getElementById('locState').textContent='读取失败: ' + e.message;
+  }
+}
+async function refreshHistory() {
+  try {
+    var j = await api('/api/remote/history?after=' + lastSeq);
+    if (j.items && j.items.length) {
+      var box = document.getElementById('log');
+      var lines = box.textContent === '等待回话...' ? [] : box.textContent.split('\n');
+      j.items.forEach(function(it) {
+        lastSeq = Math.max(lastSeq, it.seq);
+        lines.unshift('[' + fmtTime(it.ts) + '] (' + it.kind + ') ' + it.text);
+      });
+      box.textContent = lines.slice(0, 200).join('\n');
+    }
+  } catch (e) { /* 静默重试 */ }
+}
+async function send() {
+  var text = document.getElementById('msg').value.trim();
+  if (!text) return;
+  try {
+    var j = await api('/api/remote/send', {method:'POST', headers:headers(), body:JSON.stringify({text:text, from:'remote-console'})});
+    document.getElementById('sendResult').textContent = '已排队 seq=' + j.seq;
+    document.getElementById('msg').value = '';
+  } catch (e) {
+    document.getElementById('sendResult').textContent = '发送失败: ' + e.message;
+  }
+}
+refreshLocation();
+refreshHistory();
+setInterval(refreshLocation, 5000);
+setInterval(refreshHistory, 2000);
+</script>
+</body>
+</html>

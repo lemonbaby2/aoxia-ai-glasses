@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+*.apk
+hub.pid
+*.log
+evidence/*.png
+models/*.onnx
+audio/
