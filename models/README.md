@@ -1,5 +1,8 @@
 # 模型权重清单（Git LFS）
 
+> Gitee 免费版不支持 Git LFS，权重仅托管在 GitHub 仓库。
+> Gitee 仓库只含源码；请用 `python scripts/fetch_weights.py` 从 GitHub 拉取权重。
+
 本目录的 `.onnx` 权重通过 Git LFS 管理。克隆后执行 `git lfs pull` 才会下载真实文件；
 未安装 LFS 时看到的是约 130 字节的指针文件。
 
@@ -23,10 +26,11 @@
 ## 复现
 
 ```bash
-# 1. 拉权重
+# 1. 拉权重（GitHub 支持 LFS；Gitee 请用脚本）
 git lfs install
-git clone <repo>
+git clone https://github.com/lemonbaby2/aoxia-ai-glasses.git
 cd aoxia-ai-glasses && git lfs pull
+# 或从 Gitee 克隆后：python scripts/fetch_weights.py
 
 # 2. 装运行时依赖（本机只跑网关，不吃 GPU）
 pip install pillow
