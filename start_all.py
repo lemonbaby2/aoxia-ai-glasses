@@ -92,6 +92,8 @@ def check(include_dgx=True):
         ("voiceprint", LOCAL + "/api/voiceprint/list"),
         ("route_api", LOCAL + "/api/route/status"),
         ("esp32", LOCAL + "/api/esp_stat"),
+        ("portal", LOCAL + "/portal.html"),
+        ("i18n_js", LOCAL + "/i18n.js"),
         ("guide_page", LOCAL + "/guide.html"),
         ("remote_console", LOCAL + "/remote.html"),
     ]
