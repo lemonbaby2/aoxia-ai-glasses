@@ -126,8 +126,8 @@ footer{border-top:1px solid var(--line);color:var(--dim);font-size:13px;padding:
         <div class="hint">风险由 YOLO 检测结果实时生成；过街、台阶、车辆请务必二次确认。</div>
       </div>
     </div>
-    <div class="card">
-      <h2>语音助手 · 说出指令</h2>
+    <div class="card" id="voice">
+      <h2 id="qa">语音助手 · 说出指令</h2>
       <div class="row"><button class="big" id="mic" onclick="toggleMic()">● 开始说话</button>
         <button class="q" onclick="speak('我在呢，请说需要什么帮助。')">播放唤醒应答</button></div>
       <div class="row" style="margin-top:8px"><span class="hint" style="margin-right:8px">识别语言</span>
@@ -181,7 +181,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);font-size:13px;padding:
         <text x="656" y="170" fill="#eaf3ff" font-size="16">左转 到达入口</text>
       </svg>
     </div>
-    <div class="card">
+    <div class="card" id="route">
       <h2>导航控制</h2>
       <div class="steps">
         <div class="step">当前指令<b id="navStep">直行</b></div>
@@ -218,7 +218,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);font-size:13px;padding:
 </section>
 
 <section id="tab-kb">
-  <div class="card">
+  <div class="card" id="kb">
     <h2>导盲关键词与对答库 <span id="kbStat" class="badge">加载中</span></h2>
     <div class="kbhead"><input id="kbSearch" placeholder="搜索关键词或对答，例如：台阶、红灯、我迷路了" oninput="renderKB()"></div>
     <div class="catchips" id="kbCats"></div>
@@ -227,7 +227,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);font-size:13px;padding:
 </section>
 
 <section id="tab-models">
-  <div class="card">
+  <div class="card" id="voiceprint">
     <h2>已部署模型 · 本地与云端</h2>
     <table><thead><tr><th>能力</th><th>模型</th><th>位置</th><th>状态</th></tr></thead><tbody id="modelRows"></tbody></table>
     <div class="hint" id="modelNote">状态每 15 秒刷新。</div>
@@ -614,6 +614,14 @@ document.addEventListener('click',unlockAudio,false);
 
 setLang('zh'); initQuick(); refreshStatus(); refreshRisk(); loadAccessibility(); setupFrames();
 setInterval(refreshStatus,15000); setInterval(refreshRisk,6000);
+// 从三语导航门户带锚点进入时，自动切到对应标签并滚动到模块
+(function(){
+  var h=location.hash.replace('#',''), map={voice:'live',qa:'live',route:'nav',voiceprint:'models',kb:'kb'};
+  if(map[h]&&typeof setTab==='function') setTab(map[h]);
+  var el=document.getElementById(h);
+  if(el) setTimeout(function(){el.scrollIntoView({block:'center'})},150);
+})();
 </script>
+<script src="/i18n.js"></script>
 </body>
 </html>

@@ -51,6 +51,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 EVIDENCE_DIR = os.path.join(BASE_DIR, "evidence")
 DASHBOARD = os.path.join(BASE_DIR, "dashboard.html")
 GUIDE_PAGE = os.path.join(BASE_DIR, "guide.html")
+PORTAL_PAGE = os.path.join(BASE_DIR, "portal.html")
+I18N_JS = os.path.join(BASE_DIR, "i18n.js")
 ENV_PATH = os.path.join(BASE_DIR, ".env")
 PID_FILE = os.path.join(BASE_DIR, "hub.pid")
 YOLO_LATEST = os.path.join(EVIDENCE_DIR, "yolo_stream_latest.jpg")
@@ -522,12 +524,25 @@ class H(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlsplit(self.path)
         path = parsed.path
         query = urllib.parse.parse_qs(parsed.query)
-        if path in ("/", "/index.html", "/dashboard.html"):
+        if path in ("/", "/index.html", "/portal", "/portal.html"):
+            # 统一入口：三语功能导航门户；旧视频墙保留在 /dashboard.html
+            try:
+                with open(PORTAL_PAGE, "rb") as f:
+                    self._raw(f.read(), "text/html; charset=utf-8", cache=True)
+            except Exception as e:
+                self._text("portal missing: " + repr(e), 500)
+        elif path == "/dashboard.html":
             try:
                 with open(DASHBOARD, "rb") as f:
                     self._raw(f.read(), "text/html; charset=utf-8", cache=True)
             except Exception as e:
                 self._text("dashboard missing: " + repr(e), 500)
+        elif path == "/i18n.js":
+            try:
+                with open(I18N_JS, "rb") as f:
+                    self._raw(f.read(), "application/javascript; charset=utf-8", cache=True)
+            except Exception as e:
+                self._text("i18n missing: " + repr(e), 500)
         elif path in ("/guide", "/guide.html"):
             try:
                 with open(GUIDE_PAGE, "rb") as f:
@@ -538,7 +553,7 @@ class H(BaseHTTPRequestHandler):
             manifest = {
                 "name": "鳌虾导盲助手 · AI 眼镜",
                 "short_name": "鳌虾导盲",
-                "start_url": "/guide.html",
+                "start_url": "/",
                 "display": "standalone",
                 "background_color": "#080c12",
                 "theme_color": "#080c12",
@@ -797,6 +812,21 @@ class H(BaseHTTPRequestHandler):
                     self._raw(f.read(), "audio/wav", cache=True)
             except Exception as e:
                 self._text("song missing: " + repr(e), 404)
+        elif urllib.parse.unquote(path) in (
+            "/完整交付说明-最终.md",
+            "/完整启动说明-2026-12-16.md",
+            "/evidence/AI视觉模型部署与内测覆盖审计-2026-12-16.md",
+        ):
+            # 交付文档直接可读；只允许白名单文件，不开放目录遍历
+            relative = urllib.parse.unquote(path).lstrip("/")
+            doc = os.path.abspath(os.path.join(BASE_DIR, relative))
+            try:
+                if os.path.commonpath([BASE_DIR, doc]) != BASE_DIR:
+                    raise ValueError("outside base dir")
+                with open(doc, "rb") as f:
+                    self._raw(f.read(), "text/plain; charset=utf-8", cache=True)
+            except Exception as e:
+                self._text("doc missing: " + repr(e), 404)
         elif path == "/report.html":
             report = os.path.join(BASE_DIR, "report.html")
             try:

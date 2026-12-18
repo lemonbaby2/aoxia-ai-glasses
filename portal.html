@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080c12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="鳌虾眼镜">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/api/icon/192.png">
+<title>鳌虾 AI 眼镜 · 三语功能导航</title>
+<style>
+:root{color-scheme:dark;--bg:#080c12;--panel:#111823;--panel2:#0d1520;--line:#243247;--fg:#eaf3ff;--dim:#9bb0c9;--ok:#28e0a8;--warn:#ffcb5c;--bad:#ff6b6b;--accent:#5aa9ff;--accent2:#9d7bff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Microsoft YaHei","PingFang SC",system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.55}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px 54px}
+header{border-bottom:1px solid var(--line);background:linear-gradient(100deg,#0c1521,#111f30 60%,#101522);position:sticky;top:0;z-index:20;backdrop-filter:blur(8px)}
+.hrow{max-width:1240px;margin:0 auto;padding:13px 18px;display:flex;align-items:center;gap:13px}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.logo{width:42px;height:42px;flex:none;border-radius:12px;background:linear-gradient(145deg,#173456,#3a2c66);border:1px solid #3c5b86;display:grid;place-items:center;font-weight:800;font-size:19px;color:#bcdcff}
+h1{font-size:19px;margin:0;letter-spacing:.5px;white-space:nowrap}
+.sub{color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spacer{flex:1}
+.langbar{display:flex;gap:3px;background:#0b1320;border:1px solid var(--line);border-radius:11px;padding:3px;flex:none}
+.langbar button{border:0;background:transparent;color:var(--dim);font:600 12px/1 inherit;padding:8px 10px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.langbar button.on{background:#1b3c5f;color:#fff}
+.health{display:flex;gap:7px;flex-wrap:wrap;padding:15px 0 4px}
+.hpill{border:1px solid var(--line);background:var(--panel2);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--dim);display:flex;align-items:center;gap:6px}
+.hpill b{color:var(--fg);font-weight:600}
+.dot{width:7px;height:7px;border-radius:50%;background:#546577;display:inline-block;flex:none}
+.dot.on{background:var(--ok);box-shadow:0 0 8px #28e0a877}
+.dot.warn{background:var(--warn)} .dot.bad{background:var(--bad)}
+.hero{background:linear-gradient(140deg,#101d2c,#131528);border:1px solid #2b3f5c;border-radius:16px;padding:18px;margin:16px 0 18px;display:grid;grid-template-columns:1.15fr 1fr;gap:18px}
+@media(max-width:900px){.hero{grid-template-columns:1fr}}
+.hero h2{margin:0 0 6px;font-size:20px}
+.hero p{margin:0;color:var(--dim);font-size:13px}
+.urls{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.url{border:1px solid var(--line);background:#08111c;border-radius:9px;padding:7px 10px;font:12px ui-monospace,Consolas,monospace;color:#9fd0ff;display:flex;align-items:center;gap:8px}
+.url small{color:var(--dim)}
+.asrbox{background:#0a121d;border:1px solid var(--line);border-radius:12px;padding:13px}
+.asrhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.asrhead h3{margin:0;font-size:14px;color:var(--accent)}
+.langpick{display:flex;gap:5px;margin:10px 0}
+.langpick button{flex:1;border:1px solid var(--line);background:#101c2b;color:var(--dim);border-radius:9px;padding:9px 5px;font-size:13px;cursor:pointer}
+.langpick button.on{background:#173456;color:#fff;border-color:var(--accent)}
+.microw{display:flex;gap:8px;align-items:center}
+button.big{border:1px solid var(--accent);background:#173456;color:#fff;border-radius:10px;padding:10px 16px;font-size:14px;cursor:pointer}
+button.big.rec{background:#8a1f2e;border-color:var(--bad)}
+button.ghost{border:1px solid var(--line);background:#101c2b;color:var(--fg);border-radius:10px;padding:10px 14px;font-size:13px;cursor:pointer}
+#asrOut{margin-top:9px;background:#07101a;border:1px solid var(--line);border-radius:9px;padding:9px 11px;min-height:44px;font-size:13px;color:#d8e8ff;white-space:pre-wrap;word-break:break-word}
+#asrOut .muted{color:var(--dim)}
+.secthead{display:flex;align-items:baseline;gap:10px;margin:22px 0 10px}
+.secthead h2{margin:0;font-size:16px;letter-spacing:.4px}
+.secthead span{color:var(--dim);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:1000px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;display:flex;flex-direction:column;min-height:158px;transition:border-color .18s,transform .18s}
+.card:hover{border-color:#4a6e9c;transform:translateY(-2px)}
+.card .top{display:flex;align-items:center;gap:10px}
+.ico{width:35px;height:35px;flex:none;border-radius:9px;display:grid;place-items:center;background:#152943;border:1px solid #2b4b70;color:#9fd0ff;font-size:15px;font-weight:800}
+.card h3{margin:0;font-size:14px;flex:1}
+.st{font-size:11px;border-radius:12px;padding:2px 8px;background:#143a2c;color:var(--ok);white-space:nowrap}
+.st.off{background:#3a1c22;color:var(--bad)} .st.idle{background:#3a2c14;color:var(--warn)}
+.card p{margin:10px 0 13px;color:var(--dim);font-size:12.5px;flex:1}
+.card .foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card .foot code{font:11px ui-monospace,Consolas,monospace;color:#7f97b3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.open{background:#122439;border:1px solid #2d537d;color:#bcdcff;border-radius:8px;padding:6px 11px;font-size:12px;cursor:pointer;white-space:nowrap}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.quick a{border:1px solid var(--line);background:var(--panel2);border-radius:9px;padding:8px 12px;font-size:12px;color:#bcdcff}
+.footnote{border-top:1px solid var(--line);margin-top:26px;padding-top:14px;color:var(--dim);font-size:11.5px;display:flex;gap:12px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#152943;border:1px solid #3c5b86;border-radius:10px;padding:9px 15px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:40}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <div class="brand">
+      <div class="logo">AX</div>
+      <div style="min-width:0">
+        <h1 data-i="title">鳌虾 AI 眼镜 · 功能导航</h1>
+        <div class="sub" data-i="subtitle">三语界面 · 十二个模块 · 任意网络可访问</div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="langbar" id="uiLang">
+      <button data-lang="zh">国语</button>
+      <button data-lang="yue">粵語</button>
+      <button data-lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="health" id="health"></div>
+
+  <div class="hero">
+    <div>
+      <h2 data-i="heroTitle">一个入口，管住整套眼镜链路</h2>
+      <p data-i="heroDesc">ESP32-S3-CAM 采集 → 本机网关 19097 汇聚 → DGX 跑 YOLO / VLM / 三语 ASR。手机装 APK 后走 Tailscale，在任何网络下都能控制眼镜。</p>
+      <div class="urls">
+        <a class="url" href="javascript:copy('http://100.90.136.43:19097/')" title="copy"><small data-i="tailscale">手机入口</small>http://100.90.136.43:19097/</a>
+        <a class="url" href="javascript:copy('http://127.0.0.1:19097/')" title="copy"><small data-i="localEntry">本机入口</small>http://127.0.0.1:19097/</a>
+        <a class="url" href="/apk" title="download"><small>APK</small>v13 · 389,590 B</a>
+      </div>
+    </div>
+    <div class="asrbox">
+      <div class="asrhead">
+        <h3 data-i="asrTitle">三语语音识别 · 现场试一下</h3>
+        <span class="hint" id="asrReady" style="color:var(--dim);font-size:11px">—</span>
+      </div>
+      <p style="color:var(--dim);font-size:12px;margin:6px 0 0" data-i="asrDesc">国语走 SenseVoice（约 0.2s），粤语与英语走 faster-whisper（约 3s）。点选语言后按住录音。</p>
+      <div class="langpick" id="asrLang">
+        <button data-lang="zh">普通话</button>
+        <button data-lang="yue">粵語</button>
+        <button data-lang="en">English</button>
+      </div>
+      <div class="microw">
+        <button class="big" id="micBtn" data-i="micStart">开始录音</button>
+        <button class="ghost" id="micPlay" data-i="micPlay">朗读结果</button>
+        <span class="hint" id="micHint" style="color:var(--dim);font-size:11px"></span>
+      </div>
+      <div id="asrOut"><span class="muted" data-i="asrPlaceholder">结果会显示在这里…</span></div>
+    </div>
+  </div>
+
+  <div class="secthead"><h2 data-i="modTitle">功能模块</h2><span data-i="modDesc">点卡片进入独立操作页 · 状态实时取自网关</span></div>
+  <div class="grid" id="modules"></div>
+
+  <div class="secthead"><h2 data-i="quickTitle">常用直达</h2><span data-i="quickDesc">原始接口，方便自检与脚本调用</span></div>
+  <div class="quick">
+    <a href="/api/status">/api/status</a>
+    <a href="/api/frame/raw.jpg">/api/frame/raw.jpg</a>
+    <a href="/api/frame/yolo.jpg">/api/frame/yolo.jpg</a>
+    <a href="/api/asr_health">/api/asr_health</a>
+    <a href="/api/vlm/health">/api/vlm/health</a>
+    <a href="/api/route/status">/api/route/status</a>
+    <a href="/api/guide/kb">/api/guide/kb</a>
+    <a href="/health">/health</a>
+  </div>
+
+  <div class="footnote">
+    <span data-i="foot1">本机 = 控制平面；DGX = 算力平面。所有模型推理都在 DGX / 云端，本机只做汇聚与画框。</span>
+    <span data-i="foot2">沙箱代理会拦 100.* 地址：电脑访问请用 127.0.0.1，手机走 Tailscale。</span>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- 三语字典 ---------- */
+var I18N = {
+  zh:{
+    title:"鳌虾 AI 眼镜 · 功能导航", subtitle:"三语界面 · 十二个模块 · 任意网络可访问",
+    heroTitle:"一个入口，管住整套眼镜链路",
+    heroDesc:"ESP32-S3-CAM 采集 → 本机网关 19097 汇聚 → DGX 跑 YOLO / VLM / 三语 ASR。手机装 APK 后走 Tailscale，在任何网络下都能控制眼镜。",
+    tailscale:"手机入口", localEntry:"本机入口",
+    asrTitle:"三语语音识别 · 现场试一下",
+    asrDesc:"国语走 SenseVoice（约 0.2s），粤语与英语走 faster-whisper（约 3s）。点选语言后按住录音。",
+    micStart:"开始录音", micStop:"停止并识别", micPlay:"朗读结果",
+    asrPlaceholder:"结果会显示在这里…", asrEmpty:"没听到声音，再说一次。",
+    modTitle:"功能模块", modDesc:"点卡片进入独立操作页 · 状态实时取自网关",
+    quickTitle:"常用直达", quickDesc:"原始接口，方便自检与脚本调用",
+    foot1:"本机 = 控制平面；DGX = 算力平面。所有模型推理都在 DGX / 云端，本机只做汇聚与画框。",
+    foot2:"沙箱代理会拦 100.* 地址：电脑访问请用 127.0.0.1，手机走 Tailscale。",
+    open:"打开模块", coped:"已复制到剪贴板", noMic:"浏览器没有麦克风权限",
+    live:"实时", ready:"就绪", offline:"离线", idle:"待命", checking:"检测中", running:"运行中",
+    hub:"网关", yolo:"YOLO", vlm:"视觉语言", asrS:"语音", esp:"眼镜", kb:"知识库",
+    m:[
+      ["导盲工作台","静态帧轮询、风险告警、语音问答、空间音频，一页看完所有现场信息","/guide.html?poll=1","guide","on"],
+      ["实时视频流","原始 MJPEG 与 YOLO 标注流，兼容手机 Safari 的静态帧接口","/dashboard.html","video","on"],
+      ["三语语音识别","普通话 / 粤语 / English 切换，录音转写并可直接播报","/guide.html#voice","mic","on"],
+      ["远程隔空对话","从网页发话到眼镜播报，查看手机回执与历史记录","/remote.html","chat","on"],
+      ["定位上报","手机 GPS 上报与地图显示，最近一次坐标实时刷新","/remote.html#location","pin","on"],
+      ["路线纠正","设置目标路标，偏离时按不同震动模式提醒","/guide.html#route","route","idle"],
+      ["视觉语言问答","Qwen3-VL-2B 看真实画面回答，云端欠费自动回退本地知识库","/guide.html#qa","eye","on"],
+      ["声纹注册与校验","CAM++ 192 维声纹，enrol / verify 接口可直接调用","/guide.html#voiceprint","print","on"],
+      ["模型与健康审计","YOLO / VLM / ASR / 声纹部署清单与长稳覆盖记录","/evidence/AI视觉模型部署与内测覆盖审计-2026-12-16.md","shield","on"],
+      ["运行状态仪表盘","帧数、检测耗时、uptime、错误日志与数据表","/dashboard.html","gauge","on"],
+      ["知识库与规则","导盲规则条目、命中关键词与统计，页面可直接检索","/guide.html#kb","book","on"],
+      ["APK 与启动说明","下载安卓 v13 APK，查看完整部署与验收步骤","/完整交付说明-最终.md","apk","on"]
+    ]
+  },
+  yue:{
+    title:"鳌虾 AI 眼镜 · 功能导航", subtitle:"三語介面 · 十二個模組 · 任意網絡可訪問",
+    heroTitle:"一個入口，管住成副眼鏡鏈路",
+    heroDesc:"ESP32-S3-CAM 採集 → 本機網關 19097 匯聚 → DGX 跑 YOLO / VLM / 三語 ASR。手機裝 APK 後行 Tailscale，任何網絡都可以控制眼鏡。",
+    tailscale:"手機入口", localEntry:"本機入口",
+    asrTitle:"三語語音識別 · 現場試一試",
+    asrDesc:"普通話行 SenseVoice（約 0.2 秒），粵語同英文行 faster-whisper（約 3 秒）。揀好語言再撳錄音。",
+    micStart:"開始錄音", micStop:"停止並識別", micPlay:"讀出結果",
+    asrPlaceholder:"結果會顯示喺度…", asrEmpty:"聽唔到聲，再講多次。",
+    modTitle:"功能模組", modDesc:"撳卡片進入獨立操作頁 · 狀態實時由網關攞",
+    quickTitle:"常用直達", quickDesc:"原始接口，方便自檢同腳本呼叫",
+    foot1:"本機 = 控制平面；DGX = 算力平面。所有模型推理都喺 DGX / 雲端，本機只做匯聚同畫框。",
+    foot2:"沙箱代理會攔 100.* 位址：電腦用 127.0.0.1，手機行 Tailscale。",
+    open:"開啟模組", coped:"已複製到剪貼簿", noMic:"瀏覽器無麥克風權限",
+    live:"實時", ready:"就緒", offline:"離線", idle:"待命", checking:"檢測中", running:"運行中",
+    hub:"網關", yolo:"YOLO", vlm:"視覺語言", asrS:"語音", esp:"眼鏡", kb:"知識庫",
+    m:[
+      ["導盲工作台","靜態幀輪詢、風險告警、語音問答、空間音頻，一頁睇晒現場資訊","/guide.html?poll=1","guide","on"],
+      ["實時視頻流","原始 MJPEG 同 YOLO 標註流，兼容手機 Safari 嘅靜態幀接口","/dashboard.html","video","on"],
+      ["三語語音識別","普通話 / 粵語 / English 切換，錄音轉寫同播報","/guide.html#voice","mic","on"],
+      ["遠程隔空對話","由網頁發話去眼鏡播報，睇手機回執同歷史","/remote.html","chat","on"],
+      ["定位上報","手機 GPS 上報同地圖顯示，最近座標實時刷新","/remote.html#location","pin","on"],
+      ["路線糾正","設定目標路標，偏離時用唔同震動模式提醒","/guide.html#route","route","idle"],
+      ["視覺語言問答","Qwen3-VL-2B 睇真實畫面答問題，雲端欠費自動退回本地知識庫","/guide.html#qa","eye","on"],
+      ["聲紋註冊同校驗","CAM++ 192 維聲紋，enrol / verify 接口可直接呼叫","/guide.html#voiceprint","print","on"],
+      ["模型同健康審計","YOLO / VLM / ASR / 聲紋部署清單同長穩覆蓋記錄","/evidence/AI视觉模型部署与内测覆盖审计-2026-12-16.md","shield","on"],
+      ["運行狀態儀表板","幀數、檢測耗時、uptime、錯誤日誌同數據表","/dashboard.html","gauge","on"],
+      ["知識庫同規則","導盲規則條目、命中關鍵詞同統計，頁面可直接搜尋","/guide.html#kb","book","on"],
+      ["APK 同啟動說明","下載安卓 v13 APK，睇完整部署同驗收步驟","/完整交付说明-最终.md","apk","on"]
+    ]
+  },
+  en:{
+    title:"Aoxia AI Glasses · Module Hub", subtitle:"Trilingual UI · 12 modules · reachable from any network",
+    heroTitle:"One entry point for the whole glasses stack",
+    heroDesc:"ESP32-S3-CAM captures → local gateway 19097 aggregates → DGX runs YOLO / VLM / trilingual ASR. Install the APK, connect over Tailscale, and control the glasses from anywhere.",
+    tailscale:"Phone", localEntry:"Local",
+    asrTitle:"Trilingual speech recognition · try it now",
+    asrDesc:"Mandarin uses SenseVoice (~0.2s); Cantonese and English use faster-whisper (~3s). Pick a language, then press record.",
+    micStart:"Start recording", micStop:"Stop & recognize", micPlay:"Speak result",
+    asrPlaceholder:"Result appears here…", asrEmpty:"No speech detected, please try again.",
+    modTitle:"Modules", modDesc:"Open each card for its own console · live status from the gateway",
+    quickTitle:"Quick links", quickDesc:"Raw endpoints for self-checks and scripts",
+    foot1:"Local machine = control plane; DGX = compute plane. All inference runs on DGX / cloud; the local box only aggregates and draws boxes.",
+    foot2:"The sandbox proxy blocks 100.* addresses: use 127.0.0.1 on this PC, Tailscale on the phone.",
+    open:"Open module", coped:"Copied to clipboard", noMic:"Microphone permission denied",
+    live:"Live", ready:"Ready", offline:"Offline", idle:"Standby", checking:"Checking", running:"Running",
+    hub:"Gateway", yolo:"YOLO", vlm:"VLM", asrS:"ASR", esp:"Glasses", kb:"Knowledge",
+    m:[
+      ["Guide workspace","Polled still frames, risk alerts, voice Q&A and spatial audio — all field info in one page","/guide.html?poll=1","guide","on"],
+      ["Live video streams","Raw MJPEG and YOLO-annotated stream, plus a Safari-compatible still-frame API","/dashboard.html","video","on"],
+      ["Trilingual ASR","Mandarin / Cantonese / English switch, transcription and playback","/guide.html#voice","mic","on"],
+      ["Remote voice messages","Send text from the page to the glasses, with phone receipts and history","/remote.html","chat","on"],
+      ["Location reporting","Phone GPS upload and map view, latest coordinates refreshed live","/remote.html#location","pin","on"],
+      ["Route correction","Set a target landmark; distinct vibration patterns warn on deviation","/guide.html#route","route","idle"],
+      ["Visual question answering","Qwen3-VL-2B inspects the real frame; falls back to local KB when the cloud key fails","/guide.html#qa","eye","on"],
+      ["Voiceprint enroll & verify","CAM++ 192-d embeddings; enrol / verify endpoints are directly callable","/guide.html#voiceprint","print","on"],
+      ["Model & health audit","YOLO / VLM / ASR / voiceprint deployment inventory and soak coverage","/evidence/AI视觉模型部署与内测覆盖审计-2026-12-16.md","shield","on"],
+      ["Runtime dashboard","Frame counts, detection latency, uptime, error log and data tables","/dashboard.html","gauge","on"],
+      ["Knowledge base & rules","Guide rules, matched keywords and statistics, searchable in-page","/guide.html#kb","book","on"],
+      ["APK & startup guide","Download Android v13 APK and read the full deployment / acceptance steps","/完整交付说明-最终.md","apk","on"]
+    ]
+  }
+};
+var ICONS={guide:"G",video:"▶",mic:"M",chat:"C",pin:"P",route:"R",eye:"E",print:"V",shield:"S",gauge:"D",book:"B",apk:"A"};
+var LANG=localStorage.getItem('aoxia_ui_lang')||'zh';
+if(!I18N[LANG]) LANG='zh';
+var ASR_LANG=localStorage.getItem('aoxia_asr_lang')||'zh';
+
+function t(k){return (I18N[LANG]&&I18N[LANG][k])||I18N.zh[k]||k}
+function applyLang(){
+  document.documentElement.lang = LANG==='zh'?'zh-CN':(LANG==='yue'?'zh-HK':'en');
+  document.title = t('title');
+  document.querySelectorAll('[data-i]').forEach(function(el){el.textContent=t(el.dataset.i)});
+  document.querySelectorAll('#uiLang button').forEach(function(b){b.classList.toggle('on',b.dataset.lang===LANG)});
+  document.querySelectorAll('#asrLang button').forEach(function(b){b.classList.toggle('on',b.dataset.lang===ASR_LANG)});
+  renderModules();
+  document.querySelectorAll('.quick a').forEach(function(a){a.textContent=a.getAttribute('href')});
+}
+function setUILang(l){LANG=l;localStorage.setItem('aoxia_ui_lang',l);applyLang();toast(l==='en'?'Language: English':(l==='yue'?'語言：粵語':'语言：普通话'))}
+function setAsrLang(l){ASR_LANG=l;localStorage.setItem('aoxia_asr_lang',l);applyLang();toast((LANG==='en'?'ASR: ':'识别语言：')+l)}
+function toast(msg){var e=document.getElementById('toast');e.textContent=msg;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('show')},1800)}
+function copy(s){
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(function(){toast(t('coped'))},function(){location.href=s})}
+  else{var a=document.createElement('textarea');a.value=s;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();toast(t('coped'))}
+}
+function renderModules(){
+  var d=I18N[LANG], box=document.getElementById('modules');box.innerHTML='';
+  (d.m||I18N.zh.m).forEach(function(m,i){
+    var zh=I18N.zh.m[i], st=m[4]||zh[4];
+    var cls=st==='on'?'':(st==='idle'?'idle':'off');
+    var label=st==='on'?t('ready'):(st==='idle'?t('idle'):t('offline'));
+    var a=document.createElement('a');a.className='card';a.href=m[3]+(m[3].indexOf('?')>=0?'&':'?')+'lang='+LANG;
+    a.innerHTML='<div class="top"><div class="ico">'+ICONS[zh[3]]+'</div><h3>'+m[0]+'</h3><span class="st '+cls+'">'+label+'</span></div>'+
+      '<p>'+m[1]+'</p><div class="foot"><code>'+m[2]+'</code><span class="open">'+t('open')+' →</span></div>';
+    box.appendChild(a);
+  });
+}
+document.querySelectorAll('#uiLang button').forEach(function(b){b.onclick=function(){setUILang(b.dataset.lang)}});
+document.querySelectorAll('#asrLang button').forEach(function(b){b.onclick=function(){setAsrLang(b.dataset.lang)}});
+
+/* ---------- 状态 ---------- */
+function pill(name,ok,detail){return '<span class="hpill"><i class="dot '+(ok?'on':'bad')+'"></i>'+name+(detail?' <b>'+detail+'</b>':'')+'</span>'}
+function loadStatus(){
+  fetch('/api/status',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+    var ok=d.dgx_health&&d.dgx_health.ok;
+    document.getElementById('health').innerHTML=
+      pill(t('hub'),!!d.ok,t('running'))+
+      pill(t('yolo'),!!ok,ok?'80 cls':'—')+
+      pill(t('vlm'),!!(d.vlm_health&&d.vlm_health.ok),d.vlm_health&&d.vlm_health.ok?t('ready'):t('offline'))+
+      pill(t('kb'),!!(d.guide_kb&&d.guide_kb.rules>=0),(d.guide_kb&&d.guide_kb.rules)||0)+
+      pill(t('esp'),!d.reader_error,t('live'))+
+      '<span class="hpill">'+t('live')+' <b>'+(d.detect_count||0)+'</b> · '+(d.detect_interval_s||0)+'s</span>';
+  }).catch(function(){document.getElementById('health').innerHTML=pill(t('hub'),false,t('offline'))});
+  fetch('/api/asr_health',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+    var s=(d.multilang&&d.multilang.status)||{};
+    document.getElementById('asrReady').textContent='zh '+(s.zh||'ready')+' · yue '+(s.yue||'ready')+' · en '+(s.en||'ready');
+  }).catch(function(){document.getElementById('asrReady').textContent=t('offline')});
+}
+
+/* ---------- WAV 录制 ---------- */
+var rec=null,chunks=[],ctx=null,stream=null,recRate=16000;
+function wavBlob(bufs,rate){
+  var srcLen=0;bufs.forEach(function(b){srcLen+=b.length});
+  var target=16000, len=Math.max(1,Math.round(srcLen*target/rate));
+  var ab=new ArrayBuffer(44+len*2),v=new DataView(ab);
+  function s(o,x){for(var i=0;i<x.length;i++)v.setUint8(o+i,x.charCodeAt(i))}
+  s(0,'RIFF');v.setUint32(4,36+len*2,true);s(8,'WAVE');s(12,'fmt ');v.setUint32(16,16,true);
+  v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,target,true);v.setUint32(28,target*2,true);
+  v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,len*2,true);
+  var flat=new Float32Array(srcLen),p=0;bufs.forEach(function(b){flat.set(b,p);p+=b.length});
+  for(var i=0;i<len;i++){
+    var pos=i*rate/target, i0=Math.floor(pos), i1=Math.min(i0+1,srcLen-1), f=pos-i0;
+    var x=Math.max(-1,Math.min(1,flat[i0]*(1-f)+flat[i1]*f));
+    v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true);
+  }
+  return new Blob([ab],{type:'audio/wav'});
+}
+function startRec(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast(t('noMic'));return}
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
+    stream=st;var AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();
+    recRate=ctx.sampleRate;
+    var src=ctx.createMediaStreamSource(st);
+    var proc=ctx.createScriptProcessor(4096,1,1);chunks=[];
+    proc.onaudioprocess=function(e){chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)))};
+    var mute=ctx.createGain();mute.gain.value=0;
+    src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);rec=proc;
+    document.getElementById('micBtn').textContent=t('micStop');document.getElementById('micBtn').classList.add('rec');
+    document.getElementById('micHint').textContent='REC…';
+  }).catch(function(){toast(t('noMic'))});
+}
+function stopRec(){
+  if(rec){rec.disconnect();rec.onaudioprocess=null;rec=null}
+  if(stream){stream.getTracks().forEach(function(x){x.stop()});stream=null}
+  if(ctx){ctx.close();ctx=null}
+  document.getElementById('micBtn').textContent=t('micStart');document.getElementById('micBtn').classList.remove('rec');
+  document.getElementById('micHint').textContent='…';
+  if(!chunks.length){document.getElementById('asrOut').textContent=t('asrEmpty');return}
+  var blob=wavBlob(chunks,recRate);chunks=[];var t0=Date.now();
+  fetch('/api/asr?lang='+ASR_LANG,{method:'POST',headers:{'Content-Type':'audio/wav'},body:blob})
+    .then(function(r){return r.json()}).then(function(d){
+      var txt=d.text||d.result||d.transcript||JSON.stringify(d);
+      window._asrText=txt;
+      document.getElementById('asrOut').textContent=txt;
+      document.getElementById('micHint').textContent=(Date.now()-t0)+' ms · '+ASR_LANG;
+    }).catch(function(e){document.getElementById('asrOut').textContent='ERR '+e});
+}
+document.getElementById('micBtn').onclick=function(){if(rec)stopRec();else startRec()};
+document.getElementById('micPlay').onclick=function(){
+  if(!window._asrText)return;
+  if('speechSynthesis' in window){var u=new SpeechSynthesisUtterance(window._asrText);u.lang=ASR_LANG==='yue'?'zh-HK':(ASR_LANG==='en'?'en-US':'zh-CN');speechSynthesis.cancel();speechSynthesis.speak(u)}
+};
+applyLang();loadStatus();setInterval(loadStatus,15000);
+</script>
+</body>
+</html>
